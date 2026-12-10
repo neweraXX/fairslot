@@ -1,0 +1,14 @@
+{
+  "name": "fairslot",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "build:contracts": "forge build",
+    "test:contracts": "forge test -vvv"
+  },
+  "devDependencies": {
+    "@foundry-rs/forge": "1.7.1",
+    "@openzeppelin/contracts": "5.1.0"
+  }
+}
