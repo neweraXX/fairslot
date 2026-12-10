@@ -9,6 +9,10 @@ interface JsonRpcResponse<T> {
   error?: { code: number; message: string; data?: unknown };
 }
 
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 function isTransient(error: unknown): boolean {
   if (error instanceof Error && "code" in error) {
     return false;
@@ -24,6 +28,8 @@ export class JsonRpcClient {
     readonly timeoutMs = 10_000,
     readonly retries = 2,
     private readonly fetchImpl: typeof fetch = fetch,
+    readonly rateLimitRetries = 6,
+    readonly rateLimitBackoffMs = 1_000,
   ) {}
 
   async call<T>(
@@ -33,6 +39,7 @@ export class JsonRpcClient {
   ): Promise<T> {
     const maxAttempts = readOnly ? this.retries + 1 : 1;
     let lastError: unknown;
+    let rateLimitedAttempts = 0;
 
     for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
       const controller = new AbortController();
@@ -51,6 +58,14 @@ export class JsonRpcClient {
           signal: controller.signal,
         });
 
+        if (response.status === 429 && rateLimitedAttempts < this.rateLimitRetries) {
+          // HTTP 429 is refused at the gateway before the node sees the request,
+          // so retrying is safe even for eth_sendRawTransaction.
+          rateLimitedAttempts += 1;
+          attempt -= 1;
+          await sleep(this.rateLimitBackoffMs * 2 ** (rateLimitedAttempts - 1));
+          continue;
+        }
         if (!response.ok) {
           throw new Error(`RpcHttp:${response.status}`);
         }

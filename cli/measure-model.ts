@@ -16,7 +16,10 @@ export interface CycleMeasurement {
 export interface ScenarioSummary {
   branch: MeasureBranch;
   warmth: MeasureWarmth;
+  /** Completed cycles only: every transaction in the cycle succeeded. */
   sampleCount: number;
+  /** Cycles with any failed or rejected transaction; excluded from the statistics, kept in raw evidence. */
+  incompleteCycleCount: number;
   systemFeeWei: { median: bigint; minimum: bigint; maximum: bigint };
   quotaReservedWei: { median: bigint; minimum: bigint; maximum: bigint };
   customerProsWei: { median: bigint; minimum: bigint; maximum: bigint };
@@ -91,10 +94,21 @@ export function summarizeMeasurements(
     groups.set(key, group);
   }
 
-  return [...groups.values()].map((group) => ({
-    branch: group[0]!.branch,
-    warmth: group[0]!.warmth,
-    sampleCount: group.length,
+  return [...groups.values()].map((all) => {
+    const group = all.filter((item) => item.failedTxCount === 0);
+    const summary = summarizeGroup(group.length > 0 ? group : all);
+    return {
+      ...summary,
+      branch: all[0]!.branch,
+      warmth: all[0]!.warmth,
+      sampleCount: group.length,
+      incompleteCycleCount: all.length - group.length,
+    };
+  });
+}
+
+function summarizeGroup(group: readonly CycleMeasurement[]) {
+  return {
     systemFeeWei: summarizeBigInt(group.map((item) => item.systemFeeWei)),
     quotaReservedWei: summarizeBigInt(
       group.map((item) => item.quotaReservedWei),
@@ -105,7 +119,7 @@ export function summarizeMeasurements(
       group.map((item) => item.customerSignatureCount),
     ),
     failedTxCount: summarizeNumber(group.map((item) => item.failedTxCount)),
-  }));
+  };
 }
 
 function standardTransaction(
@@ -254,12 +268,14 @@ export function formatMeasurementMarkdown(run: MeasurementRun): string {
     "",
     `Dry run: ${run.dryRun ? "yes" : "no"}`,
     "",
-    "| Branch | Mode | Samples | Median system fee (wei) | Min | Max | Median quota (wei) | Customer PROS (wei) | Customer tx | Signatures | Failures |",
-    "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+    "Statistics use complete cycles only; incomplete cycles stay in the raw JSON with their errors.",
+    "",
+    "| Branch | Mode | Complete cycles | Incomplete | Median system fee (wei) | Min | Max | Median quota (wei) | Customer PROS (wei) | Customer tx | Signatures | Failures |",
+    "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
   ];
   for (const item of run.summaries) {
     lines.push(
-      `| ${item.branch} | ${item.warmth} | ${item.sampleCount} | ${item.systemFeeWei.median} | ${item.systemFeeWei.minimum} | ${item.systemFeeWei.maximum} | ${item.quotaReservedWei.median} | ${item.customerProsWei.median} | ${item.customerTxCount.median} | ${item.customerSignatureCount.median} | ${item.failedTxCount.median} |`,
+      `| ${item.branch} | ${item.warmth} | ${item.sampleCount} | ${item.incompleteCycleCount} | ${item.systemFeeWei.median} | ${item.systemFeeWei.minimum} | ${item.systemFeeWei.maximum} | ${item.quotaReservedWei.median} | ${item.customerProsWei.median} | ${item.customerTxCount.median} | ${item.customerSignatureCount.median} | ${item.failedTxCount.median} |`,
     );
   }
   lines.push(
