@@ -21,17 +21,31 @@ contract FeeOnTransferToken is ERC20 {
 contract ReenteringToken is ERC20 {
     FairSlotBook public target;
     bytes32 public bookingId;
+    bytes public callbackData;
     bool public attempted;
     bool public blocked;
+    bytes4 public revertSelector;
 
     constructor() ERC20("Callback Token", "CALL") {}
     function mint(address to, uint256 amount) external { _mint(to, amount); }
-    function configure(FairSlotBook target_, bytes32 bookingId_) external { target = target_; bookingId = bookingId_; }
+    function configure(FairSlotBook target_, bytes32 bookingId_) external {
+        target = target_; bookingId = bookingId_;
+        callbackData = abi.encodeCall(target_.settle, (bookingId_));
+    }
+    function configureCall(FairSlotBook target_, bytes calldata callData) external {
+        target = target_; callbackData = callData;
+    }
     function _update(address from, address to, uint256 amount) internal override {
         super._update(from, to, amount);
-        if (to == address(target) && address(target) != address(0) && !attempted) {
+        if (from == address(target) && address(target) != address(0) && !attempted) {
             attempted = true;
-            try target.settle(bookingId) { blocked = false; } catch { blocked = true; }
+            (bool ok, bytes memory result) = address(target).call(callbackData);
+            blocked = !ok;
+            if (result.length >= 4) {
+                bytes4 selector;
+                assembly { selector := mload(add(result, 32)) }
+                revertSelector = selector;
+            }
         }
     }
 }

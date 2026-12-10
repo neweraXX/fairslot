@@ -15,8 +15,10 @@ contract BookAttackTest is Test {
     uint256 private constant B_PK = 0xB200;
     uint256 private constant SHOP_A_PK = 0xA500;
     uint256 private constant SHOP_B_PK = 0xB500;
+    uint256 private constant C_PK = 0xC300;
     address private ownerA;
     address private ownerB;
+    address private ownerC;
     address private shopA;
     address private shopB;
     address private treasury = address(0xFEE);
@@ -26,11 +28,13 @@ contract BookAttackTest is Test {
 
     function setUp() public {
         ownerA = vm.addr(A_PK); ownerB = vm.addr(B_PK);
+        ownerC = vm.addr(C_PK);
         shopA = vm.addr(SHOP_A_PK); shopB = vm.addr(SHOP_B_PK);
         token = new AttackUSD(); book = new FairSlotBook(token, treasury);
-        token.mint(ownerA, 1000); token.mint(ownerB, 1000);
+        token.mint(ownerA, 1000); token.mint(ownerB, 1000); token.mint(ownerC, 1000);
         vm.prank(ownerA); token.approve(address(book), type(uint256).max);
         vm.prank(ownerB); token.approve(address(book), type(uint256).max);
+        vm.prank(ownerC); token.approve(address(book), type(uint256).max);
     }
 
     function _sign(uint256 pk, bytes32 digest) private pure returns (bytes memory) {
@@ -109,5 +113,41 @@ contract BookAttackTest is Test {
         vm.prank(relayer); book.book(b, shopSig, i, ownerSig, FairSlotBook.PermitData(false, 0, 0, 0, 0, 0));
         (bool ok,) = address(book).call(hex"deadbeef");
         assertFalse(ok);
+    }
+
+    function testManyOwnersFillSlotsCancelResellAndShopClose() public {
+        FairSlotBook.Offer memory first = _offer(shopA, bytes32(uint256(77)), 77);
+        FairSlotBook.Offer memory second = _offer(shopA, first.resourceId, 78);
+        second.start = first.start + 1800; second.end = second.start + 1800; second.cancelBy = second.start - 900; second.expiry = second.start - 1;
+        FairSlotBook.Offer memory third = _offer(shopA, first.resourceId, 79);
+        third.start = first.start + 3600; third.end = third.start + 1800; third.cancelBy = third.start - 900; third.expiry = third.start - 1;
+        bytes32 idA = _book(ownerA, A_PK, first, 77);
+        _book(ownerB, B_PK, second, 78);
+        bytes32 idC = _book(ownerC, C_PK, third, 79);
+
+        bytes32 keyA = keccak256(abi.encode(shopA, first.resourceId, first.start));
+        bytes32 keyB = keccak256(abi.encode(shopA, second.resourceId, second.start));
+        bytes32 keyC = keccak256(abi.encode(shopA, third.resourceId, third.start));
+        assertEq(uint256(book.slotState(keyA)), uint256(FairSlotBook.SlotState.BOOKED));
+        assertEq(uint256(book.slotState(keyB)), uint256(FairSlotBook.SlotState.BOOKED));
+        assertEq(uint256(book.slotState(keyC)), uint256(FairSlotBook.SlotState.BOOKED));
+
+        vm.prank(ownerA); book.cancelSelf(idA);
+        FairSlotBook.BookIntent memory resale = FairSlotBook.BookIntent(book.hashOffer(first), ownerB, relayer, 80, type(uint64).max);
+        bytes memory resaleShopSig = _shopSig(first, SHOP_A_PK);
+        bytes memory resaleOwnerSig = _sign(B_PK, book.hashBookIntent(resale));
+        vm.prank(relayer); bytes32 resaleId = book.book(first, resaleShopSig, resale, resaleOwnerSig, FairSlotBook.PermitData(false, 0, 0, 0, 0, 0));
+        assertEq(book.slotBooking(keyA), resaleId);
+
+        FairSlotBook.ShopCancel memory close = FairSlotBook.ShopCancel(idC, relayer, 81, type(uint64).max);
+        bytes memory closeSig = _sign(SHOP_A_PK, book.hashShopCancel(close));
+        vm.prank(relayer); book.shopCancel(close, closeSig);
+        assertEq(uint256(book.slotState(keyC)), uint256(FairSlotBook.SlotState.CLOSED));
+        FairSlotBook.Offer memory blocked = third; blocked.offerId = 82;
+        FairSlotBook.BookIntent memory blockedIntent = FairSlotBook.BookIntent(book.hashOffer(blocked), ownerA, relayer, 82, type(uint64).max);
+        bytes memory blockedShopSig = _shopSig(blocked, SHOP_A_PK);
+        bytes memory blockedOwnerSig = _sign(A_PK, book.hashBookIntent(blockedIntent));
+        vm.expectRevert(FairSlotBook.SlotTaken.selector);
+        vm.prank(relayer); book.book(blocked, blockedShopSig, blockedIntent, blockedOwnerSig, FairSlotBook.PermitData(false, 0, 0, 0, 0, 0));
     }
 }

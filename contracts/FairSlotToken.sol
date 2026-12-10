@@ -30,6 +30,7 @@ contract FairSlotToken is ERC20, ERC20Permit {
     }
 
     function claimFor(address owner, uint64 deadline, uint256 nonce, bytes calldata sig) external {
+        if (sig.length != 65) revert BadSignature();
         if (block.timestamp > deadline) revert ClaimExpired();
         if (claimed[owner]) revert ClaimAlreadyUsed();
         bytes32 structHash = keccak256(abi.encode(CLAIM_TYPEHASH, owner, msg.sender, nonce, deadline));

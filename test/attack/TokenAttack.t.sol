@@ -4,6 +4,7 @@ pragma solidity ^0.8.28;
 import {Test} from "forge-std/Test.sol";
 import {FairSlotBook} from "../../contracts/FairSlotBook.sol";
 import {FairSlotToken} from "../../contracts/FairSlotToken.sol";
+import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {FeeOnTransferToken, ReenteringToken} from "../mocks/AdversarialTokens.sol";
 
 contract TokenAttackTest is Test {
@@ -47,18 +48,42 @@ contract TokenAttackTest is Test {
         assertEq(token.balanceOf(address(b)), 0);
     }
 
-    function testTokenCallbackCannotReenterBook() public {
+    function testRefundCallbackReentryIsRejectedByGuard() public {
         ReenteringToken token = new ReenteringToken();
         FairSlotBook b = new FairSlotBook(token, treasury);
         token.mint(owner, 1000);
         vm.prank(owner); token.approve(address(b), type(uint256).max);
         FairSlotBook.Offer memory o = _offer();
-        bytes32 id = keccak256(abi.encode(block.chainid, address(b), owner, uint256(11)));
-        token.configure(b, id);
-        _book(b, o, 11);
+        bytes32 id = _book(b, o, 11);
+        token.configureCall(b, abi.encodeCall(b.cancelSelf, (id)));
+        vm.warp(o.cancelBy - 1);
+        vm.prank(owner); b.cancelSelf(id);
         assertTrue(token.attempted());
         assertTrue(token.blocked());
-        assertEq(b.totalLiabilities(), 100);
+        assertEq(token.revertSelector(), ReentrancyGuard.ReentrancyGuardReentrantCall.selector);
+        assertEq(b.totalLiabilities(), 0);
+    }
+
+    function testWithdrawCallbackReentryIsRejectedByGuard() public {
+        ReenteringToken token = new ReenteringToken();
+        FairSlotBook b = new FairSlotBook(token, treasury);
+        token.mint(owner, 1000);
+        vm.prank(owner); token.approve(address(b), type(uint256).max);
+        FairSlotBook.Offer memory o = _offer();
+        bytes32 id = _book(b, o, 21);
+        vm.warp(o.end); b.settle(id);
+
+        FairSlotBook.Withdraw memory nested = FairSlotBook.Withdraw(1, address(token), 23, type(uint64).max);
+        bytes memory nestedSig = _sign(b.hashWithdraw(nested), SHOP_PK);
+        token.configureCall(b, abi.encodeCall(b.withdraw, (nested, nestedSig)));
+        FairSlotBook.Withdraw memory outer = FairSlotBook.Withdraw(1, executor, 22, type(uint64).max);
+        bytes memory outerSig = _sign(b.hashWithdraw(outer), SHOP_PK);
+        vm.prank(executor); b.withdraw(outer, outerSig);
+
+        assertTrue(token.attempted());
+        assertTrue(token.blocked());
+        assertEq(token.revertSelector(), ReentrancyGuard.ReentrancyGuardReentrantCall.selector);
+        assertEq(b.shopBalance(shop), 98);
     }
 
     function testPermitFrontRunStillAllowsBook() public {

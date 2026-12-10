@@ -46,7 +46,7 @@ contract FairSlotTokenTest is Test {
         assertEq(token.totalSupply(), 0);
     }
 
-    function testExpiredClaimAndDifferentChainDomainFail() public {
+    function testExpiredClaimIsRejected() public {
         address owner = vm.addr(ownerPk);
         uint64 deadline = uint64(block.timestamp);
         address executor = address(0x3333);
@@ -57,10 +57,19 @@ contract FairSlotTokenTest is Test {
         vm.warp(uint256(deadline) + 1);
         vm.expectRevert(FairSlotToken.ClaimExpired.selector);
         vm.prank(executor); token.claimFor(owner, deadline, nonce, abi.encodePacked(r, s, v));
-        uint256 chain = block.chainid;
-        vm.chainId(chain + 1);
+    }
+
+    function testChangingOnlyChainIdInvalidatesPreviouslySignedClaim() public {
+        address owner = vm.addr(ownerPk);
+        address executor = address(0x4444);
+        uint64 deadline = type(uint64).max;
+        uint256 nonce = 9;
+        bytes32 h = keccak256(abi.encode(keccak256("Claim(address owner,address executor,uint256 nonce,uint64 deadline)"), owner, executor, nonce, deadline));
+        bytes32 digest = keccak256(abi.encodePacked("\x19\x01", token.DOMAIN_SEPARATOR(), h));
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(ownerPk, digest);
+        uint256 oldChain = block.chainid;
+        vm.chainId(oldChain + 1);
         vm.expectRevert(FairSlotToken.BadSignature.selector);
-        vm.prank(executor); token.claimFor(owner, type(uint64).max, nonce, abi.encodePacked(r, s, v));
-        vm.chainId(chain);
+        vm.prank(executor); token.claimFor(owner, deadline, nonce, abi.encodePacked(r, s, v));
     }
 }

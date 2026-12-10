@@ -73,13 +73,22 @@ contract FairSlotBookTest is Test {
         assertEq(book.totalLiabilities(), 100);
     }
 
-    function testBookAtStartAndBadOfferRejected() public {
+    function testBookRejectsExactlyAtStart() public {
         FairSlotBook.Offer memory o = _offer(1, 1);
         o.start = uint64(block.timestamp + 1800); o.end = o.start + 1800; o.cancelBy = o.start - 1; o.expiry = o.start - 1;
         bytes memory sigShop = _shopSig(o);
         vm.warp(o.start);
         vm.expectRevert(FairSlotBook.BadOffer.selector);
         book.bookSelf(o, sigShop, 0);
+    }
+
+    function testValidGridOfferBooksAtStartMinusOne() public {
+        FairSlotBook.Offer memory o = _offer(11, 10);
+        bytes memory sig = _shopSig(o);
+        vm.warp(o.start - 1);
+        vm.prank(owner); bytes32 id = book.bookSelf(o, sig, 11);
+        (FairSlotBook.BookingState state,,,,,,,,,) = book.bookings(id);
+        assertEq(uint256(state), uint256(FairSlotBook.BookingState.FUNDED));
     }
 
     function testSettleRateSameEndAndRoundingDown() public {
@@ -196,9 +205,12 @@ contract FairSlotBookTest is Test {
         vm.prank(owner); book.bookSelf(next, nextSig, 204);
     }
 
-    function testNotTreasuryAndOverWithdrawRevert() public {
+    function testWithdrawFeesRejectsNonTreasury() public {
         vm.expectRevert(FairSlotBook.NotTreasury.selector);
         vm.prank(address(0x123)); book.withdrawFees(0);
+    }
+
+    function testWithdrawRejectsAmountAboveShopBalance() public {
         FairSlotBook.Offer memory o = _offer(204, 100);
         bytes32 id = _bookSigned(o, 204);
         vm.warp(o.end); book.settle(id);
@@ -208,7 +220,7 @@ contract FairSlotBookTest is Test {
         vm.prank(relayer); book.withdraw(w, abi.encodePacked(r, s, v));
     }
 
-    function testDuplicateSlotAndMalformedSignatureRejected() public {
+    function testDifferentOfferCannotTakeBookedSlot() public {
         FairSlotBook.Offer memory a = _offer(301, 1);
         _bookSigned(a, 301);
         FairSlotBook.Offer memory b = _offer(302, 1);
@@ -220,7 +232,7 @@ contract FairSlotBookTest is Test {
         vm.prank(relayer); book.book(b, sigShop, intent, abi.encodePacked(r, s, v), FairSlotBook.PermitData(false, 0, 0, 0, 0, 0));
     }
 
-    function testDomainAndChainBoundIntent() public {
+    function testSignatureForDifferentBookContractRejected() public {
         FairSlotBook.Offer memory o = _offer(401, 1);
         FairSlotBook.BookIntent memory intent = FairSlotBook.BookIntent(book.hashOffer(o), owner, relayer, 401, uint64(block.timestamp + 100));
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(OWNER_PK, book.hashBookIntent(intent));
@@ -228,6 +240,13 @@ contract FairSlotBookTest is Test {
         bytes memory shopSig = _shopSig(o);
         vm.expectRevert(FairSlotBook.BadSignature.selector);
         vm.prank(relayer); other.book(o, shopSig, intent, abi.encodePacked(r, s, v), FairSlotBook.PermitData(false, 0, 0, 0, 0, 0));
+    }
+
+    function testChangingOnlyChainIdRejectsBookIntent() public {
+        FairSlotBook.Offer memory o = _offer(402, 1);
+        FairSlotBook.BookIntent memory intent = FairSlotBook.BookIntent(book.hashOffer(o), owner, relayer, 402, type(uint64).max);
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(OWNER_PK, book.hashBookIntent(intent));
+        bytes memory shopSig = _shopSig(o);
         uint256 chain = block.chainid;
         vm.chainId(chain + 1);
         vm.expectRevert(FairSlotBook.BadSignature.selector);
@@ -235,105 +254,140 @@ contract FairSlotBookTest is Test {
         vm.chainId(chain);
     }
 
-    function testCustomErrorsExecutorExpiryAllowanceAndSelfOwner() public {
+    function testRevertsNotExecutor() public {
         FairSlotBook.Offer memory o = _offer(501, 10);
-        FairSlotBook.BookIntent memory wrongExecutor = FairSlotBook.BookIntent(book.hashOffer(o), owner, relayer, 501, uint64(block.timestamp + 100));
-        (uint8 v, bytes32 r, bytes32 s) = vm.sign(OWNER_PK, book.hashBookIntent(wrongExecutor));
+        FairSlotBook.BookIntent memory i = FairSlotBook.BookIntent(book.hashOffer(o), owner, relayer, 501, type(uint64).max);
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(OWNER_PK, book.hashBookIntent(i));
         bytes memory shopSig = _shopSig(o);
         vm.expectRevert(FairSlotBook.NotExecutor.selector);
-        book.book(o, shopSig, wrongExecutor, abi.encodePacked(r, s, v), FairSlotBook.PermitData(false, 0, 0, 0, 0, 0));
+        book.book(o, shopSig, i, abi.encodePacked(r, s, v), FairSlotBook.PermitData(false, 0, 0, 0, 0, 0));
+    }
 
-        FairSlotBook.BookIntent memory expired = FairSlotBook.BookIntent(book.hashOffer(o), owner, relayer, 502, 0);
-        (v, r, s) = vm.sign(OWNER_PK, book.hashBookIntent(expired));
+    function testRevertsIntentExpired() public {
+        FairSlotBook.Offer memory o = _offer(502, 10);
+        FairSlotBook.BookIntent memory i = FairSlotBook.BookIntent(book.hashOffer(o), owner, relayer, 502, 0);
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(OWNER_PK, book.hashBookIntent(i));
+        bytes memory shopSig = _shopSig(o);
         vm.warp(2);
         vm.expectRevert(FairSlotBook.IntentExpired.selector);
-        vm.prank(relayer); book.book(o, shopSig, expired, abi.encodePacked(r, s, v), FairSlotBook.PermitData(false, 0, 0, 0, 0, 0));
+        vm.prank(relayer); book.book(o, shopSig, i, abi.encodePacked(r, s, v), FairSlotBook.PermitData(false, 0, 0, 0, 0, 0));
+    }
 
-        FairSlotBook.Offer memory expiredOffer = _offer(503, 10); expiredOffer.expiry = 0;
-        bytes memory expiredShopSig = _shopSig(expiredOffer);
+    function testRevertsOfferExpired() public {
+        FairSlotBook.Offer memory o = _offer(503, 10); o.expiry = 0;
+        bytes memory sig = _shopSig(o);
         vm.expectRevert(FairSlotBook.OfferExpired.selector);
-        vm.prank(owner); book.bookSelf(expiredOffer, expiredShopSig, 503);
+        vm.prank(owner); book.bookSelf(o, sig, 503);
+    }
 
-        FairSlotBook.Offer memory noAllowance = _offer(504, 10);
-        bytes memory noAllowanceShopSig = _shopSig(noAllowance);
+    function testRevertsInsufficientAllowance() public {
+        FairSlotBook.Offer memory o = _offer(504, 10);
+        bytes memory sig = _shopSig(o);
         vm.prank(owner); token.approve(address(book), 0);
         vm.expectRevert(FairSlotBook.InsufficientAllowance.selector);
-        vm.prank(owner); book.bookSelf(noAllowance, noAllowanceShopSig, 504);
+        vm.prank(owner); book.bookSelf(o, sig, 504);
+    }
 
-        FairSlotBook.Offer memory selfOffer = _offer(505, 10);
-        bytes memory selfSig = _shopSig(selfOffer);
-        vm.prank(owner); token.approve(address(book), type(uint256).max);
-        vm.prank(owner); bytes32 id = book.bookSelf(selfOffer, selfSig, 505);
+    function testRevertsCancelSelfByNonOwner() public {
+        FairSlotBook.Offer memory o = _offer(505, 10);
+        bytes32 id = _bookSigned(o, 505);
         vm.expectRevert(FairSlotBook.NotOwner.selector);
         vm.prank(address(0xBAD)); book.cancelSelf(id);
     }
 
-    function testCustomErrorsNonceTimeActionStarsAndRatingReplay() public {
-        FairSlotBook.Offer memory o = _offer(601, 10);
-        o.resourceId = bytes32(uint256(1));
-        bytes32 first = _bookSigned(o, 601);
-        FairSlotBook.Offer memory other = _offer(602, 10); other.resourceId = bytes32(uint256(8));
-        FairSlotBook.BookIntent memory replay = FairSlotBook.BookIntent(book.hashOffer(other), owner, relayer, 601, uint64(block.timestamp + 100));
-        (uint8 v, bytes32 r, bytes32 s) = vm.sign(OWNER_PK, book.hashBookIntent(replay));
-        bytes memory otherShopSig = _shopSig(other);
+    function testRevertsUsedOwnerNonceOnDifferentSlot() public {
+        FairSlotBook.Offer memory first = _offer(601, 10); first.resourceId = bytes32(uint256(1));
+        _bookSigned(first, 601);
+        FairSlotBook.Offer memory next = _offer(602, 10); next.resourceId = bytes32(uint256(2));
+        FairSlotBook.BookIntent memory i = FairSlotBook.BookIntent(book.hashOffer(next), owner, relayer, 601, type(uint64).max);
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(OWNER_PK, book.hashBookIntent(i));
+        bytes memory sig = _shopSig(next);
         vm.expectRevert(FairSlotBook.NonceUsed.selector);
-        vm.prank(relayer); book.book(other, otherShopSig, replay, abi.encodePacked(r, s, v), FairSlotBook.PermitData(false, 0, 0, 0, 0, 0));
-
-        FairSlotBook.CustomerAction memory wrongAction = FairSlotBook.CustomerAction(first, 3, 0, bytes32(0), relayer, 700, uint64(block.timestamp + 100));
-        vm.expectRevert(FairSlotBook.BadAction.selector);
-        vm.prank(relayer); book.cancel(wrongAction, hex"00");
-        FairSlotBook.CustomerAction memory badStars = FairSlotBook.CustomerAction(first, 2, 6, bytes32(0), relayer, 701, uint64(block.timestamp + 100));
-        vm.expectRevert(FairSlotBook.BadStars.selector);
-        vm.prank(relayer); book.rate(badStars, hex"00");
-        FairSlotBook.CustomerAction memory earlyRate = FairSlotBook.CustomerAction(first, 2, 4, bytes32(0), relayer, 702, uint64(block.timestamp + 100));
-        (v, r, s) = vm.sign(OWNER_PK, book.hashCustomerAction(earlyRate));
-        vm.expectRevert(FairSlotBook.TooEarly.selector);
-        vm.prank(relayer); book.rate(earlyRate, abi.encodePacked(r, s, v));
-        vm.expectRevert(FairSlotBook.TooEarly.selector);
-        book.settle(first);
-
-        FairSlotBook.Offer memory closeOffer = _offer(603, 10); closeOffer.resourceId = bytes32(uint256(3));
-        bytes32 shopCancelled = _bookSigned(closeOffer, 603);
-        FairSlotBook.ShopCancel memory sc = FairSlotBook.ShopCancel(shopCancelled, relayer, 703, uint64(block.timestamp + 100));
-        (v, r, s) = vm.sign(SHOP_PK, book.hashShopCancel(sc));
-        vm.prank(relayer); book.shopCancel(sc, abi.encodePacked(r, s, v));
-        FairSlotBook.CustomerAction memory validRate = FairSlotBook.CustomerAction(shopCancelled, 2, 3, bytes32(0), relayer, 704, uint64(block.timestamp + 100));
-        (v, r, s) = vm.sign(OWNER_PK, book.hashCustomerAction(validRate));
-        vm.prank(relayer); book.rate(validRate, abi.encodePacked(r, s, v));
-        validRate.nonce = 705;
-        (v, r, s) = vm.sign(OWNER_PK, book.hashCustomerAction(validRate));
-        vm.expectRevert(FairSlotBook.AlreadyRated.selector);
-        vm.prank(relayer); book.rate(validRate, abi.encodePacked(r, s, v));
-
-        FairSlotBook.Offer memory cancelOffer = _offer(604, 10); cancelOffer.resourceId = bytes32(uint256(4));
-        bytes32 cancelId = _bookSigned(cancelOffer, 604);
-        vm.warp(cancelOffer.cancelBy);
-        FairSlotBook.CustomerAction memory cancelAtDeadline = FairSlotBook.CustomerAction(cancelId, 1, 0, bytes32(0), relayer, 706, type(uint64).max);
-        (v, r, s) = vm.sign(OWNER_PK, book.hashCustomerAction(cancelAtDeadline));
-        vm.expectRevert(FairSlotBook.TooLate.selector);
-        vm.prank(relayer); book.cancel(cancelAtDeadline, abi.encodePacked(r, s, v));
+        vm.prank(relayer); book.book(next, sig, i, abi.encodePacked(r, s, v), FairSlotBook.PermitData(false, 0, 0, 0, 0, 0));
     }
 
-    function testZeroAddressConstructorAndOfferShapeChecks() public {
-        vm.expectRevert(FairSlotBook.ZeroAddress.selector);
-        new FairSlotBook(token, address(0));
+    function testRevertsBadCustomerAction() public {
+        bytes32 id = _bookSigned(_offer(602, 10), 602);
+        FairSlotBook.CustomerAction memory a = FairSlotBook.CustomerAction(id, 3, 0, bytes32(0), relayer, 603, type(uint64).max);
+        vm.expectRevert(FairSlotBook.BadAction.selector);
+        vm.prank(relayer); book.cancel(a, hex"00");
+    }
+
+    function testRevertsStarsOutsideOneToFive() public {
+        bytes32 id = _bookSigned(_offer(603, 10), 603);
+        FairSlotBook.CustomerAction memory a = FairSlotBook.CustomerAction(id, 2, 6, bytes32(0), relayer, 604, type(uint64).max);
+        vm.expectRevert(FairSlotBook.BadStars.selector);
+        vm.prank(relayer); book.rate(a, hex"00");
+    }
+
+    function testRevertsRatingBeforeEnd() public {
+        bytes32 id = _bookSigned(_offer(604, 10), 604);
+        FairSlotBook.CustomerAction memory a = FairSlotBook.CustomerAction(id, 2, 4, bytes32(0), relayer, 605, type(uint64).max);
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(OWNER_PK, book.hashCustomerAction(a));
+        vm.expectRevert(FairSlotBook.TooEarly.selector);
+        vm.prank(relayer); book.rate(a, abi.encodePacked(r, s, v));
+    }
+
+    function testRevertsSettlementBeforeEnd() public {
+        bytes32 id = _bookSigned(_offer(605, 10), 605);
+        vm.expectRevert(FairSlotBook.TooEarly.selector);
+        book.settle(id);
+    }
+
+    function testRevertsSecondRating() public {
+        FairSlotBook.Offer memory o = _offer(606, 10);
+        bytes32 id = _bookSigned(o, 606);
+        FairSlotBook.ShopCancel memory c = FairSlotBook.ShopCancel(id, relayer, 607, type(uint64).max);
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(SHOP_PK, book.hashShopCancel(c));
+        vm.prank(relayer); book.shopCancel(c, abi.encodePacked(r, s, v));
+        FairSlotBook.CustomerAction memory a = FairSlotBook.CustomerAction(id, 2, 3, bytes32(0), relayer, 608, type(uint64).max);
+        (v, r, s) = vm.sign(OWNER_PK, book.hashCustomerAction(a));
+        vm.prank(relayer); book.rate(a, abi.encodePacked(r, s, v));
+        a.nonce++;
+        (v, r, s) = vm.sign(OWNER_PK, book.hashCustomerAction(a));
+        vm.expectRevert(FairSlotBook.AlreadyRated.selector);
+        vm.prank(relayer); book.rate(a, abi.encodePacked(r, s, v));
+    }
+
+    function testRevertsCustomerCancelAtCancelBy() public {
+        FairSlotBook.Offer memory o = _offer(607, 10); o.cancelBy = o.start - 1;
+        bytes32 id = _bookSigned(o, 607);
+        vm.warp(o.cancelBy);
+        FairSlotBook.CustomerAction memory a = FairSlotBook.CustomerAction(id, 1, 0, bytes32(0), relayer, 608, type(uint64).max);
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(OWNER_PK, book.hashCustomerAction(a));
+        vm.expectRevert(FairSlotBook.TooLate.selector);
+        vm.prank(relayer); book.cancel(a, abi.encodePacked(r, s, v));
+    }
+
+    function testConstructorRejectsZeroToken() public {
         vm.expectRevert(FairSlotBook.ZeroAddress.selector);
         new FairSlotBook(TestUSD(address(0)), treasury);
-
-        FairSlotBook.Offer memory o = _offer(701, 10);
-        o.shop = address(0);
-        bytes memory sig = new bytes(0);
-        vm.expectRevert(FairSlotBook.BadOffer.selector);
-        vm.prank(owner); book.bookSelf(o, sig, 1);
-        o = _offer(702, 10); o.start += 1; o.end += 1;
-        vm.expectRevert(FairSlotBook.BadOffer.selector);
-        vm.prank(owner); book.bookSelf(o, sig, 2);
-        o = _offer(703, 10); o.end += 1;
-        vm.expectRevert(FairSlotBook.BadOffer.selector);
-        vm.prank(owner); book.bookSelf(o, sig, 3);
     }
 
-    function testCancelAtCancelByMinusOneAndShopCancelAtStartReverts() public {
+    function testConstructorRejectsZeroTreasury() public {
+        vm.expectRevert(FairSlotBook.ZeroAddress.selector);
+        new FairSlotBook(token, address(0));
+    }
+
+    function testBadOfferRejectsZeroShop() public {
+        FairSlotBook.Offer memory o = _offer(701, 10); o.shop = address(0);
+        vm.expectRevert(FairSlotBook.BadOffer.selector);
+        vm.prank(owner); book.bookSelf(o, new bytes(0), 701);
+    }
+
+    function testBadOfferRejectsOffGridStart() public {
+        FairSlotBook.Offer memory o = _offer(702, 10); o.start += 1; o.end += 1;
+        vm.expectRevert(FairSlotBook.BadOffer.selector);
+        vm.prank(owner); book.bookSelf(o, new bytes(0), 702);
+    }
+
+    function testBadOfferRejectsWrongEnd() public {
+        FairSlotBook.Offer memory o = _offer(703, 10); o.end += 1;
+        vm.expectRevert(FairSlotBook.BadOffer.selector);
+        vm.prank(owner); book.bookSelf(o, new bytes(0), 703);
+    }
+
+    function testCustomerCancelAtCancelByMinusOneSucceeds() public {
         FairSlotBook.Offer memory o = _offer(801, 100);
         o.cancelBy = o.start - 1;
         bytes32 id = _bookSigned(o, 801);
@@ -341,11 +395,15 @@ contract FairSlotBookTest is Test {
         FairSlotBook.CustomerAction memory a = FairSlotBook.CustomerAction(id, 1, 0, bytes32(0), relayer, 802, type(uint64).max);
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(OWNER_PK, book.hashCustomerAction(a));
         vm.prank(relayer); book.cancel(a, abi.encodePacked(r, s, v));
+        (FairSlotBook.BookingState state,,,,,,,,,) = book.bookings(id);
+        assertEq(uint256(state), uint256(FairSlotBook.BookingState.CUSTOMER_CANCELLED));
+    }
 
+    function testShopCancelAtStartReverts() public {
         FairSlotBook.Offer memory o2 = _offer(803, 100); o2.resourceId = bytes32(uint256(803));
         bytes32 id2 = _bookSigned(o2, 803);
         FairSlotBook.ShopCancel memory c = FairSlotBook.ShopCancel(id2, relayer, 804, type(uint64).max);
-        (v, r, s) = vm.sign(SHOP_PK, book.hashShopCancel(c));
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(SHOP_PK, book.hashShopCancel(c));
         vm.warp(o2.start);
         vm.expectRevert(FairSlotBook.TooLate.selector);
         vm.prank(relayer); book.shopCancel(c, abi.encodePacked(r, s, v));

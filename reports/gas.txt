@@ -1,159 +1,202 @@
 No files changed, compilation skipped
 
-Ran 4 tests for test/FairSlotToken.t.sol:FairSlotTokenTest
-[PASS] testClaimCannotBeReplayOrExecutedByAnotherKey() (gas: 206928)
-[PASS] testClaimOnceWithExecutorBoundSignature() (gas: 163812)
-[PASS] testExpiredClaimAndDifferentChainDomainFail() (gas: 79372)
+Ran 5 tests for test/FairSlotToken.t.sol:FairSlotTokenTest
+[PASS] testChangingOnlyChainIdInvalidatesPreviouslySignedClaim() (gas: 52405)
+[PASS] testClaimCannotBeReplayOrExecutedByAnotherKey() (gas: 207008)
+[PASS] testClaimOnceWithExecutorBoundSignature() (gas: 163862)
+[PASS] testExpiredClaimIsRejected() (gas: 45428)
 [PASS] testNoPublicMintAndPermitDomainMetadata() (gas: 36698)
-Suite result: ok. 4 passed; 0 failed; 0 skipped; finished in 24.07ms (17.93ms CPU time)
+Suite result: ok. 5 passed; 0 failed; 0 skipped; finished in 7.03ms (4.31ms CPU time)
 
-Ran 4 tests for test/attack/BookAttack.t.sol:BookAttackTest
-[PASS] testSameSlotCompetitionAndJunkCalldataRevert() (gas: 438977)
-[PASS] testShopSignatureCannotAuthorizeCustomerCancelOrRate() (gas: 453318)
-[PASS] testUnauthorizedWithdrawalAndFakeTreasury() (gas: 545079)
-[PASS] testWrongExecutorAndCrossOwnerAndCrossShopSignatures() (gas: 215943)
-Suite result: ok. 4 passed; 0 failed; 0 skipped; finished in 24.81ms (7.66ms CPU time)
-
-Ran 4 tests for test/attack/TokenAttack.t.sol:TokenAttackTest
-[PASS] testBadPermitAndMissingAllowanceUsesAllowanceError() (gas: 4519700)
-[PASS] testFeeOnTransferTokenRejectedAndStateRolledBack() (gas: 4049603)
-[PASS] testPermitFrontRunStillAllowsBook() (gas: 4634561)
-[PASS] testTokenCallbackCannotReenterBook() (gas: 4227737)
-Suite result: ok. 4 passed; 0 failed; 0 skipped; finished in 4.22ms (3.65ms CPU time)
-
-Ran 19 tests for test/FairSlotBook.t.sol:FairSlotBookTest
-[PASS] testBookAtStartAndBadOfferRejected() (gas: 56621)
-[PASS] testBookSelfAndCancelSelf() (gas: 368457)
-[PASS] testCancelAtCancelByMinusOneAndShopCancelAtStartReverts() (gas: 761832)
-[PASS] testCustomErrorsExecutorExpiryAllowanceAndSelfOwner() (gas: 872154)
-[PASS] testCustomErrorsNonceTimeActionStarsAndRatingReplay() (gas: 1392001)
-[PASS] testDomainAndChainBoundIntent() (gas: 3141237)
-[PASS] testDuplicateSlotAndMalformedSignatureRejected() (gas: 418439)
-[PASS] testFuzzFeeAndNonce(uint128,uint16,uint256) (runs: 1000, μ: 435213, ~: 438858)
+Ran 7 tests for test/SignatureLength.t.sol:SignatureLengthTest
+[PASS] testBookShortSignatureLengthsReturnBadSignature() (gas: 223208)
+[PASS] testBookTenKilobyteSignatureRejectedBeforeRecovery() (gas: 141813)
+[PASS] testGasShortAndTenKilobyteBookSignature() (gas: 226072)
 Logs:
-  Bound result 791249
-  Bound result 44
+  book invalid sig 65-byte calldata gas: 57436
+  book invalid sig 10KB calldata gas: 89743
 
-[PASS] testFuzzStarsAndOfferTime(uint8,uint64) (runs: 1000, μ: 412742, ~: 412754)
+[PASS] testGasShortAndTenKilobyteTokenSignature() (gas: 136194)
 Logs:
-  Bound result 1
-  Bound result 87259
+  token invalid sig 65-byte calldata gas: 34510
+  token invalid sig 10KB calldata gas: 64108
 
-[PASS] testNonceBitmapBoundaryAndReplay() (gas: 1250412)
-[PASS] testNotTreasuryAndOverWithdrawRevert() (gas: 500100)
-[PASS] testRevokeOfferOnlyBlocksNewBooks() (gas: 499679)
-[PASS] testSettleRateSameEndAndRoundingDown() (gas: 495755)
-[PASS] testSettleThenRateAndTimeFuzz() (gas: 496403)
-[PASS] testShopCancelClosesSlotAndAllowsImmediateRating() (gas: 583314)
-[PASS] testSignedBookCancelReopensSlotAndOldBookingCannotChangeResale() (gas: 852438)
-[PASS] testSignedWithdrawalPaysShopNotExecutor() (gas: 550498)
-[PASS] testTwoExecutorsRaceSameSignerNonceAndReplay() (gas: 473399)
-[PASS] testZeroAddressConstructorAndOfferShapeChecks() (gas: 789255)
-Suite result: ok. 19 passed; 0 failed; 0 skipped; finished in 402.26ms (391.07ms CPU time)
+[PASS] testHighSInvalidVZeroRAndZeroSOnUnusedSlot() (gas: 330310)
+[PASS] testTokenShortSignatureLengthsReturnBadSignature() (gas: 85112)
+[PASS] testTokenTenKilobyteSignatureRejectedBeforeRecovery() (gas: 99758)
+Suite result: ok. 7 passed; 0 failed; 0 skipped; finished in 7.37ms (4.32ms CPU time)
+
+Ran 1 test for test/invariant/InvariantMutation.t.sol:InvariantMutationTest
+[PASS] testLiabilityReconciliationDetectsMissingShopCreditMutation() (gas: 4035969)
+Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 1.38ms (1.00ms CPU time)
+
+Ran 5 tests for test/attack/BookAttack.t.sol:BookAttackTest
+[PASS] testManyOwnersFillSlotsCancelResellAndShopClose() (gas: 1480633)
+[PASS] testSameSlotCompetitionAndJunkCalldataRevert() (gas: 439043)
+[PASS] testShopSignatureCannotAuthorizeCustomerCancelOrRate() (gas: 453428)
+[PASS] testUnauthorizedWithdrawalAndFakeTreasury() (gas: 545188)
+[PASS] testWrongExecutorAndCrossOwnerAndCrossShopSignatures() (gas: 216031)
+Suite result: ok. 5 passed; 0 failed; 0 skipped; finished in 10.24ms (6.99ms CPU time)
+
+Ran 37 tests for test/FairSlotBook.t.sol:FairSlotBookTest
+[PASS] testBadOfferRejectsOffGridStart() (gas: 45105)
+[PASS] testBadOfferRejectsWrongEnd() (gas: 45197)
+[PASS] testBadOfferRejectsZeroShop() (gas: 43925)
+[PASS] testBookRejectsExactlyAtStart() (gas: 56478)
+[PASS] testBookSelfAndCancelSelf() (gas: 368820)
+[PASS] testChangingOnlyChainIdRejectsBookIntent() (gas: 98866)
+[PASS] testConstructorRejectsZeroToken() (gas: 343961)
+[PASS] testConstructorRejectsZeroTreasury() (gas: 344243)
+[PASS] testCustomerCancelAtCancelByMinusOneSucceeds() (gas: 415432)
+[PASS] testDifferentOfferCannotTakeBookedSlot() (gas: 418648)
+[PASS] testFuzzFeeAndNonce(uint128,uint16,uint256) (runs: 1000, μ: 434913, ~: 438901)
+Logs:
+  Bound result 88
+  Bound result 401
+
+[PASS] testFuzzStarsAndOfferTime(uint8,uint64) (runs: 1000, μ: 412842, ~: 412853)
+Logs:
+  Bound result 2
+  Bound result 26869
+
+[PASS] testNonceBitmapBoundaryAndReplay() (gas: 1250621)
+[PASS] testRevertsBadCustomerAction() (gas: 367359)
+[PASS] testRevertsCancelSelfByNonOwner() (gas: 364547)
+[PASS] testRevertsCustomerCancelAtCancelBy() (gas: 385632)
+[PASS] testRevertsInsufficientAllowance() (gas: 300376)
+[PASS] testRevertsIntentExpired() (gas: 83279)
+[PASS] testRevertsNotExecutor() (gas: 80365)
+[PASS] testRevertsOfferExpired() (gas: 59185)
+[PASS] testRevertsRatingBeforeEnd() (gas: 387805)
+[PASS] testRevertsSecondRating() (gas: 533580)
+[PASS] testRevertsSettlementBeforeEnd() (gas: 366072)
+[PASS] testRevertsStarsOutsideOneToFive() (gas: 367859)
+[PASS] testRevertsUsedOwnerNonceOnDifferentSlot() (gas: 420620)
+[PASS] testRevokeOfferOnlyBlocksNewBooks() (gas: 500064)
+[PASS] testSettleRateSameEndAndRoundingDown() (gas: 495920)
+[PASS] testSettleThenRateAndTimeFuzz() (gas: 496857)
+[PASS] testShopCancelAtStartReverts() (gas: 384657)
+[PASS] testShopCancelClosesSlotAndAllowsImmediateRating() (gas: 583746)
+[PASS] testSignatureForDifferentBookContractRejected() (gas: 3084727)
+[PASS] testSignedBookCancelReopensSlotAndOldBookingCannotChangeResale() (gas: 852870)
+[PASS] testSignedWithdrawalPaysShopNotExecutor() (gas: 550883)
+[PASS] testTwoExecutorsRaceSameSignerNonceAndReplay() (gas: 473762)
+[PASS] testValidGridOfferBooksAtStartMinusOne() (gas: 321507)
+[PASS] testWithdrawFeesRejectsNonTreasury() (gas: 35740)
+[PASS] testWithdrawRejectsAmountAboveShopBalance() (gas: 470046)
+Suite result: ok. 37 passed; 0 failed; 0 skipped; finished in 388.57ms (396.23ms CPU time)
 
 Ran 2 tests for test/invariant/FairSlotInvariant.t.sol:FairSlotInvariantTest
-[PASS] invariantAllAccountingAndStateProperties() (runs: 256, calls: 16384, reverts: 309)
+[PASS] invariantAllAccountingAndStateProperties() (runs: 256, calls: 16384, reverts: 145)
 
 ╭-----------------+----------------+-------+---------+----------╮
 | Contract        | Selector       | Calls | Reverts | Discards |
 +===============================================================+
-| FairSlotHandler | opBook         | 1556  | 0       | 0        |
+| FairSlotHandler | opBook         | 1499  | 0       | 0        |
 |-----------------+----------------+-------+---------+----------|
-| FairSlotHandler | opBookSelf     | 1477  | 0       | 0        |
+| FairSlotHandler | opBookSelf     | 1489  | 0       | 0        |
 |-----------------+----------------+-------+---------+----------|
-| FairSlotHandler | opCancel       | 1441  | 39      | 0        |
+| FairSlotHandler | opCancel       | 1441  | 34      | 0        |
 |-----------------+----------------+-------+---------+----------|
-| FairSlotHandler | opCancelSelf   | 1520  | 37      | 0        |
+| FairSlotHandler | opCancelSelf   | 1488  | 33      | 0        |
 |-----------------+----------------+-------+---------+----------|
-| FairSlotHandler | opDonate       | 1513  | 0       | 0        |
+| FairSlotHandler | opDonate       | 1525  | 0       | 0        |
 |-----------------+----------------+-------+---------+----------|
-| FairSlotHandler | opRate         | 1508  | 169     | 0        |
+| FairSlotHandler | opRate         | 1482  | 15      | 0        |
 |-----------------+----------------+-------+---------+----------|
-| FairSlotHandler | opSettle       | 1536  | 32      | 0        |
+| FairSlotHandler | opSettle       | 1514  | 33      | 0        |
 |-----------------+----------------+-------+---------+----------|
-| FairSlotHandler | opShopCancel   | 1483  | 32      | 0        |
+| FairSlotHandler | opShopCancel   | 1454  | 30      | 0        |
 |-----------------+----------------+-------+---------+----------|
-| FairSlotHandler | opWarp         | 1408  | 0       | 0        |
+| FairSlotHandler | opWarp         | 1499  | 0       | 0        |
 |-----------------+----------------+-------+---------+----------|
-| FairSlotHandler | opWithdraw     | 1460  | 0       | 0        |
+| FairSlotHandler | opWithdraw     | 1429  | 0       | 0        |
 |-----------------+----------------+-------+---------+----------|
-| FairSlotHandler | opWithdrawFees | 1482  | 0       | 0        |
+| FairSlotHandler | opWithdrawFees | 1564  | 0       | 0        |
 ╰-----------------+----------------+-------+---------+----------╯
 
 Logs:
-  handler successful calls 0 8
-  handler successful calls 1 5
-  handler successful calls 2 4
+  handler successful calls 0 6
+  handler successful calls 1 8
+  handler successful calls 2 7
   handler successful calls 3 3
-  handler successful calls 4 6
-  handler successful calls 5 4
-  handler successful calls 6 9
-  handler successful calls 7 4
-  handler successful calls 8 9
-  handler successful calls 9 5
-  handler successful calls 10 5
+  handler successful calls 4 7
+  handler successful calls 5 6
+  handler successful calls 6 5
+  handler successful calls 7 5
+  handler successful calls 8 5
+  handler successful calls 9 4
+  handler successful calls 10 8
 
-[PASS] testHandlerCanReachEverySuccessfulBranch() (gas: 2414124)
-Suite result: ok. 2 passed; 0 failed; 0 skipped; finished in 13.56s (13.55s CPU time)
+[PASS] testHandlerCanReachEverySuccessfulBranch() (gas: 2669536)
+Suite result: ok. 2 passed; 0 failed; 0 skipped; finished in 19.11s (19.11s CPU time)
+
+Ran 5 tests for test/attack/TokenAttack.t.sol:TokenAttackTest
+[PASS] testBadPermitAndMissingAllowanceUsesAllowanceError() (gas: 4527016)
+[PASS] testFeeOnTransferTokenRejectedAndStateRolledBack() (gas: 4051483)
+[PASS] testPermitFrontRunStillAllowsBook() (gas: 4641852)
+[PASS] testRefundCallbackReentryIsRejectedByGuard() (gas: 4666830)
+[PASS] testWithdrawCallbackReentryIsRejectedByGuard() (gas: 5003568)
+Suite result: ok. 5 passed; 0 failed; 0 skipped; finished in 19.11s (3.64ms CPU time)
 
 ╭--------------------------------------------------+-----------------+--------+--------+--------+---------╮
 | contracts/FairSlotBook.sol:FairSlotBook Contract |                 |        |        |        |         |
 +=========================================================================================================+
 | Deployment Cost                                  | Deployment Size |        |        |        |         |
 |--------------------------------------------------+-----------------+--------+--------+--------+---------|
-|                                          2948150 |           14700 |        |        |        |         |
+|                                          2949898 |           14708 |        |        |        |         |
 |--------------------------------------------------+-----------------+--------+--------+--------+---------|
 |                                                  |                 |        |        |        |         |
 |--------------------------------------------------+-----------------+--------+--------+--------+---------|
 | Function Name                                    | Min             | Avg    | Median | Max    | # Calls |
 |--------------------------------------------------+-----------------+--------+--------+--------+---------|
-| book                                             |           33829 | 246170 | 239158 | 318295 |    6393 |
+| book                                             |           33829 | 246172 | 239262 | 300255 |    6474 |
 |--------------------------------------------------+-----------------+--------+--------+--------+---------|
-| bookSelf                                         |           28870 | 233057 | 229339 | 280939 |    2057 |
+| bookSelf                                         |           28882 | 231781 | 229349 | 280937 |    2761 |
 |--------------------------------------------------+-----------------+--------+--------+--------+---------|
-| bookings                                         |            1694 |  11693 |  11694 |  11694 |   81677 |
+| bookings                                         |            1694 |  11693 |  11694 |  11694 |   73624 |
 |--------------------------------------------------+-----------------+--------+--------+--------+---------|
-| cancel                                           |           28609 |  76769 |  77450 |  77450 |    1411 |
+| cancel                                           |           28705 |  76980 |  77472 |  77472 |    1419 |
 |--------------------------------------------------+-----------------+--------+--------+--------+---------|
-| cancelSelf                                       |           29439 |  63296 |  63852 |  63852 |    1489 |
+| cancelSelf                                       |           29439 |  63523 |  63852 |  87743 |    1463 |
 |--------------------------------------------------+-----------------+--------+--------+--------+---------|
-| domainSeparator                                  |             956 |    956 |    956 |    956 |    8447 |
+| domainSeparator                                  |             956 |    956 |    956 |    956 |    9225 |
 |--------------------------------------------------+-----------------+--------+--------+--------+---------|
-| feeBalance                                       |             552 |   2551 |   2552 |   2552 |    3242 |
+| feeBalance                                       |             552 |   2551 |   2552 |   2552 |    3399 |
 |--------------------------------------------------+-----------------+--------+--------+--------+---------|
-| hashBookIntent                                   |            1569 |   1569 |   1569 |   1569 |    6394 |
+| hashBookIntent                                   |            1569 |   1569 |   1569 |   1569 |    6476 |
 |--------------------------------------------------+-----------------+--------+--------+--------+---------|
-| hashCustomerAction                               |            1561 |   1561 |   1561 |   1561 |    3024 |
+| hashCustomerAction                               |            1561 |   1561 |   1561 |   1561 |    3156 |
 |--------------------------------------------------+-----------------+--------+--------+--------+---------|
-| hashOffer                                        |            2158 |   2158 |   2158 |   2158 |   14839 |
+| hashOffer                                        |            2158 |   2158 |   2158 |   2158 |   15699 |
 |--------------------------------------------------+-----------------+--------+--------+--------+---------|
 | hashRevokeOffer                                  |            1331 |   1331 |   1331 |   1331 |       1 |
 |--------------------------------------------------+-----------------+--------+--------+--------+---------|
-| hashShopCancel                                   |            1485 |   1485 |   1485 |   1485 |    1462 |
+| hashShopCancel                                   |            1485 |   1485 |   1485 |   1485 |    1437 |
 |--------------------------------------------------+-----------------+--------+--------+--------+---------|
-| hashWithdraw                                     |            1045 |   1045 |   1045 |   1045 |    1469 |
+| hashWithdraw                                     |            1045 |   1045 |   1045 |   1045 |    1441 |
 |--------------------------------------------------+-----------------+--------+--------+--------+---------|
-| rate                                             |           29059 |  53085 |  53725 |  53775 |    1613 |
+| rate                                             |           29155 |  53107 |  53747 |  53797 |    1737 |
 |--------------------------------------------------+-----------------+--------+--------+--------+---------|
-| revokeOffer                                      |           78052 |  78052 |  78052 |  78052 |       1 |
+| revokeOffer                                      |           78074 |  78074 |  78074 |  78074 |       1 |
 |--------------------------------------------------+-----------------+--------+--------+--------+---------|
-| settle                                           |           29523 |  69330 |  65872 |  82972 |    3106 |
+| settle                                           |           29523 |  71186 |  65872 |  82972 |    2959 |
 |--------------------------------------------------+-----------------+--------+--------+--------+---------|
-| shopBalance                                      |             486 |   2485 |   2486 |   2486 |    3189 |
+| shopBalance                                      |             486 |   2485 |   2486 |   2486 |    5405 |
 |--------------------------------------------------+-----------------+--------+--------+--------+---------|
-| shopCancel                                       |           31779 |  82432 |  81565 |  98665 |    1461 |
+| shopCancel                                       |           31779 |  83934 |  81587 |  98687 |    1436 |
 |--------------------------------------------------+-----------------+--------+--------+--------+---------|
-| slotBooking                                      |            2992 |   2992 |   2992 |   2992 |      16 |
+| slotBooking                                      |            2992 |   2992 |   2992 |   2992 |      19 |
 |--------------------------------------------------+-----------------+--------+--------+--------+---------|
-| slotState                                        |            2962 |   2962 |   2962 |   2962 |      30 |
+| slotState                                        |            2962 |   2962 |   2962 |   2962 |      40 |
 |--------------------------------------------------+-----------------+--------+--------+--------+---------|
-| totalLiabilities                                 |            2970 |   2970 |   2970 |   2970 |       9 |
+| totalLiabilities                                 |            2970 |   2970 |   2970 |   2970 |      10 |
 |--------------------------------------------------+-----------------+--------+--------+--------+---------|
 | usedNonce                                        |            3278 |   3278 |   3278 |   3278 |       4 |
 |--------------------------------------------------+-----------------+--------+--------+--------+---------|
-| withdraw                                         |           28955 |  63675 |  59474 |  93674 |    1468 |
+| withdraw                                         |           28955 |  68357 |  59496 | 149186 |    1439 |
 |--------------------------------------------------+-----------------+--------+--------+--------+---------|
-| withdrawFees                                     |           26707 |  46135 |  46317 |  46317 |    1493 |
+| withdrawFees                                     |           26707 |  46229 |  46317 |  46317 |    1571 |
 ╰--------------------------------------------------+-----------------+--------+--------+--------+---------╯
 
 ╭----------------------------------------------------+-----------------+-------+--------+--------+---------╮
@@ -161,7 +204,7 @@ Suite result: ok. 2 passed; 0 failed; 0 skipped; finished in 13.56s (13.55s CPU 
 +==========================================================================================================+
 | Deployment Cost                                    | Deployment Size |       |        |        |         |
 |----------------------------------------------------+-----------------+-------+--------+--------+---------|
-|                                            1047383 |            6236 |       |        |        |         |
+|                                            1052759 |            6261 |       |        |        |         |
 |----------------------------------------------------+-----------------+-------+--------+--------+---------|
 |                                                    |                 |       |        |        |         |
 |----------------------------------------------------+-----------------+-------+--------+--------+---------|
@@ -169,13 +212,13 @@ Suite result: ok. 2 passed; 0 failed; 0 skipped; finished in 13.56s (13.55s CPU 
 |----------------------------------------------------+-----------------+-------+--------+--------+---------|
 | CLAIM_TYPEHASH                                     |             331 |   331 |    331 |    331 |       2 |
 |----------------------------------------------------+-----------------+-------+--------+--------+---------|
-| DOMAIN_SEPARATOR                                   |             420 |   420 |    420 |    420 |       6 |
+| DOMAIN_SEPARATOR                                   |             420 |   420 |    420 |    420 |       7 |
 |----------------------------------------------------+-----------------+-------+--------+--------+---------|
 | allowance                                          |            2927 |  2927 |   2927 |   2927 |       2 |
 |----------------------------------------------------+-----------------+-------+--------+--------+---------|
 | balanceOf                                          |             607 |  2107 |   2607 |   2607 |       4 |
 |----------------------------------------------------+-----------------+-------+--------+--------+---------|
-| claimFor                                           |           23619 | 73299 |  74726 | 119357 |       8 |
+| claimFor                                           |           22540 | 57950 |  30334 | 119379 |      14 |
 |----------------------------------------------------+-----------------+-------+--------+--------+---------|
 | claimed                                            |            2729 |  2729 |   2729 |   2729 |       1 |
 |----------------------------------------------------+-----------------+-------+--------+--------+---------|
@@ -205,14 +248,30 @@ Suite result: ok. 2 passed; 0 failed; 0 skipped; finished in 13.56s (13.55s CPU 
 |------------------------------------------+-----------------+-------+--------+-------+---------|
 | Function Name                            | Min             | Avg   | Median | Max   | # Calls |
 |------------------------------------------+-----------------+-------+--------+-------+---------|
-| allowance                                |            2770 |  2770 |   2770 |  2770 |     536 |
+| allowance                                |            2770 |  2770 |   2770 |  2770 |     541 |
 |------------------------------------------+-----------------+-------+--------+-------+---------|
-| approve                                  |           23990 | 45212 |  46274 | 46274 |      21 |
+| approve                                  |           23990 | 45687 |  46274 | 46274 |      38 |
 |------------------------------------------+-----------------+-------+--------+-------+---------|
-| balanceOf                                |             541 |  1543 |   2541 |  2541 |    1073 |
+| balanceOf                                |             541 |  1543 |   2541 |  2541 |    1083 |
 |------------------------------------------+-----------------+-------+--------+-------+---------|
-| mint                                     |           68075 | 68075 |  68075 | 68075 |      19 |
+| mint                                     |           68075 | 68075 |  68075 | 68075 |      37 |
 ╰------------------------------------------+-----------------+-------+--------+-------+---------╯
+
+╭-----------------------------------------------+-----------------+-------+--------+-------+---------╮
+| test/SignatureLength.t.sol:LengthUSD Contract |                 |       |        |       |         |
++====================================================================================================+
+| Deployment Cost                               | Deployment Size |       |        |       |         |
+|-----------------------------------------------+-----------------+-------+--------+-------+---------|
+|                                        494808 |            2595 |       |        |       |         |
+|-----------------------------------------------+-----------------+-------+--------+-------+---------|
+|                                               |                 |       |        |       |         |
+|-----------------------------------------------+-----------------+-------+--------+-------+---------|
+| Function Name                                 | Min             | Avg   | Median | Max   | # Calls |
+|-----------------------------------------------+-----------------+-------+--------+-------+---------|
+| approve                                       |           46274 | 46274 |  46274 | 46274 |       7 |
+|-----------------------------------------------+-----------------+-------+--------+-------+---------|
+| mint                                          |           68063 | 68063 |  68063 | 68063 |       7 |
+╰-----------------------------------------------+-----------------+-------+--------+-------+---------╯
 
 ╭-------------------------------------------------+-----------------+-------+--------+-------+---------╮
 | test/attack/BookAttack.t.sol:AttackUSD Contract |                 |       |        |       |         |
@@ -225,13 +284,13 @@ Suite result: ok. 2 passed; 0 failed; 0 skipped; finished in 13.56s (13.55s CPU 
 |-------------------------------------------------+-----------------+-------+--------+-------+---------|
 | Function Name                                   | Min             | Avg   | Median | Max   | # Calls |
 |-------------------------------------------------+-----------------+-------+--------+-------+---------|
-| allowance                                       |            2770 |  2770 |   2770 |  2770 |       3 |
+| allowance                                       |            2770 |  2770 |   2770 |  2770 |       7 |
 |-------------------------------------------------+-----------------+-------+--------+-------+---------|
-| approve                                         |           46274 | 46274 |  46274 | 46274 |       8 |
+| approve                                         |           46274 | 46274 |  46274 | 46274 |      15 |
 |-------------------------------------------------+-----------------+-------+--------+-------+---------|
-| balanceOf                                       |             541 |  1541 |   1541 |  2541 |       6 |
+| balanceOf                                       |             541 |  1541 |   1541 |  2541 |      14 |
 |-------------------------------------------------+-----------------+-------+--------+-------+---------|
-| mint                                            |           50963 | 59513 |  59513 | 68063 |       8 |
+| mint                                            |           50963 | 56663 |  50963 | 68063 |      15 |
 ╰-------------------------------------------------+-----------------+-------+--------+-------+---------╯
 
 ╭-----------------------------------------------------------------+-----------------+--------+--------+---------+---------╮
@@ -239,55 +298,57 @@ Suite result: ok. 2 passed; 0 failed; 0 skipped; finished in 13.56s (13.55s CPU 
 +=========================================================================================================================+
 | Deployment Cost                                                 | Deployment Size |        |        |         |         |
 |-----------------------------------------------------------------+-----------------+--------+--------+---------+---------|
-|                                                         6780765 |           32975 |        |        |         |         |
+|                                                         7047795 |           34071 |        |        |         |         |
 |-----------------------------------------------------------------+-----------------+--------+--------+---------+---------|
 |                                                                 |                 |        |        |         |         |
 |-----------------------------------------------------------------+-----------------+--------+--------+---------+---------|
 | Function Name                                                   | Min             | Avg    | Median | Max     | # Calls |
 |-----------------------------------------------------------------+-----------------+--------+--------+---------+---------|
-| book                                                            |             195 |    195 |    195 |     195 |       2 |
+| book                                                            |             217 |    217 |    217 |     217 |       2 |
+|-----------------------------------------------------------------+-----------------+--------+--------+---------+---------|
+| depositOf                                                       |            3065 |   3065 |   3065 |    3065 |       7 |
 |-----------------------------------------------------------------+-----------------+--------+--------+---------+---------|
 | ghostLiabilities                                                |            2827 |   2827 |   2827 |    2827 |       1 |
 |-----------------------------------------------------------------+-----------------+--------+--------+---------+---------|
-| knownBookings                                                   |            4704 |   4704 |   4704 |    4704 |      27 |
+| knownBookings                                                   |            4704 |   4704 |   4704 |    4704 |      66 |
 |-----------------------------------------------------------------+-----------------+--------+--------+---------+---------|
-| knownBookingsLength                                             |            2497 |   2497 |   2497 |    2497 |      28 |
+| knownBookingsLength                                             |            2497 |   2497 |   2497 |    2497 |      68 |
 |-----------------------------------------------------------------+-----------------+--------+--------+---------+---------|
-| knownSlots                                                      |            4954 |   4954 |   4954 |    4954 |      27 |
+| knownSlots                                                      |            4976 |   4976 |   4976 |    4976 |      33 |
 |-----------------------------------------------------------------+-----------------+--------+--------+---------+---------|
-| knownSlotsLength                                                |            2871 |   2871 |   2871 |    2871 |      28 |
+| knownSlotsLength                                                |            2871 |   2871 |   2871 |    2871 |      34 |
 |-----------------------------------------------------------------+-----------------+--------+--------+---------+---------|
-| opBook                                                          |          349421 | 356471 | 349505 |  486317 |    1565 |
+| opBook                                                          |          380967 | 408324 | 420815 |  517839 |    1506 |
 |-----------------------------------------------------------------+-----------------+--------+--------+---------+---------|
-| opBookSelf                                                      |          344801 | 352595 | 344873 |  481625 |    1483 |
+| opBookSelf                                                      |          394021 | 411413 | 413957 |  530881 |    1498 |
 |-----------------------------------------------------------------+-----------------+--------+--------+---------+---------|
-| opCancel                                                        |          137968 | 628355 | 637933 | 1277265 |    1407 |
+| opCancel                                                        |          142398 | 715838 | 691070 | 1396996 |    1415 |
 |-----------------------------------------------------------------+-----------------+--------+--------+---------+---------|
-| opCancelSelf                                                    |          109998 | 424260 | 360382 | 1200507 |    1487 |
+| opCancelSelf                                                    |          112190 | 595838 | 603539 | 1273807 |    1459 |
 |-----------------------------------------------------------------+-----------------+--------+--------+---------+---------|
-| opDonate                                                        |           42570 |  46123 |  42582 |   76782 |    1519 |
+| opDonate                                                        |           42570 |  45930 |  42582 |   76782 |    1530 |
 |-----------------------------------------------------------------+-----------------+--------+--------+---------+---------|
-| opRate                                                          |          124789 | 206708 | 158510 |  811336 |    1349 |
+| opRate                                                          |          126965 | 208630 | 160674 |  863787 |    1473 |
 |-----------------------------------------------------------------+-----------------+--------+--------+---------+---------|
-| opSettle                                                        |           94955 | 606822 | 610391 | 1210298 |    1509 |
+| opSettle                                                        |           94965 | 541056 | 536712 | 1425763 |    1488 |
 |-----------------------------------------------------------------+-----------------+--------+--------+---------+---------|
-| opShopCancel                                                    |          141247 | 637596 | 641239 | 1280467 |    1458 |
+| opShopCancel                                                    |          145653 | 723374 | 695132 | 1356298 |    1432 |
 |-----------------------------------------------------------------+-----------------+--------+--------+---------+---------|
-| opWarp                                                          |            8428 |  11563 |   8428 |   46732 |    1414 |
+| opWarp                                                          |            8428 |  11356 |   8428 |   46732 |    1508 |
 |-----------------------------------------------------------------+-----------------+--------+--------+---------+---------|
-| opWithdraw                                                      |           91466 | 299958 | 131500 |  711097 |    1465 |
+| opWithdraw                                                      |          104349 | 284863 | 133790 |  761962 |    1435 |
 |-----------------------------------------------------------------+-----------------+--------+--------+---------+---------|
-| opWithdrawFees                                                  |           67344 | 277461 |  87627 |  650172 |    1492 |
+| opWithdrawFees                                                  |           67344 | 307986 |  87627 |  681658 |    1570 |
 |-----------------------------------------------------------------+-----------------+--------+--------+---------+---------|
-| owner                                                           |             613 |    613 |    613 |     613 |       1 |
+| owners                                                          |            2343 |   2343 |   2343 |    2343 |       2 |
 |-----------------------------------------------------------------+-----------------+--------+--------+---------+---------|
-| rateCount                                                       |            2431 |   2431 |   2431 |    2431 |      27 |
+| rateCount                                                       |            2431 |   2431 |   2431 |    2431 |      33 |
 |-----------------------------------------------------------------+-----------------+--------+--------+---------+---------|
-| shop                                                            |             217 |    217 |    217 |     217 |       1 |
+| shops                                                           |            2645 |   2645 |   2645 |    2645 |       4 |
 |-----------------------------------------------------------------+-----------------+--------+--------+---------+---------|
-| successfulCalls                                                 |            2646 |   2646 |   2646 |    2646 |      22 |
+| successfulCalls                                                 |            2668 |   2668 |   2668 |    2668 |      22 |
 |-----------------------------------------------------------------+-----------------+--------+--------+---------+---------|
-| token                                                           |             982 |    982 |    982 |     982 |       2 |
+| token                                                           |            1031 |   1031 |   1031 |    1031 |       2 |
 |-----------------------------------------------------------------+-----------------+--------+--------+---------+---------|
 | totalSupplyAtStart                                              |            2959 |   2959 |   2959 |    2959 |       1 |
 ╰-----------------------------------------------------------------+-----------------+--------+--------+---------+---------╯
@@ -303,14 +364,48 @@ Suite result: ok. 2 passed; 0 failed; 0 skipped; finished in 13.56s (13.55s CPU 
 |--------------------------------------------------------------+-----------------+-------+--------+-------+---------|
 | Function Name                                                | Min             | Avg   | Median | Max   | # Calls |
 |--------------------------------------------------------------+-----------------+-------+--------+-------+---------|
-| allowance                                                    |            2770 |  2770 |   2770 |  2770 |    7892 |
+| allowance                                                    |            2770 |  2770 |   2770 |  2770 |    8656 |
 |--------------------------------------------------------------+-----------------+-------+--------+-------+---------|
-| balanceOf                                                    |             541 |  1541 |   2541 |  2541 |   15789 |
+| balanceOf                                                    |             541 |  1541 |   2541 |  2541 |   17319 |
 |--------------------------------------------------------------+-----------------+-------+--------+-------+---------|
 | totalSupply                                                  |             302 |  1302 |   1302 |  2302 |       4 |
 |--------------------------------------------------------------+-----------------+-------+--------+-------+---------|
-| transfer                                                     |           34115 | 34753 |  34127 | 51227 |    1518 |
+| transfer                                                     |           34115 | 34581 |  34127 | 51227 |    1529 |
 ╰--------------------------------------------------------------+-----------------+-------+--------+-------+---------╯
+
+╭-----------------------------------------------------------------------+-----------------+-------+--------+-------+---------╮
+| test/invariant/InvariantMutation.t.sol:InvariantMutationTest Contract |                 |       |        |       |         |
++============================================================================================================================+
+| Deployment Cost                                                       | Deployment Size |       |        |       |         |
+|-----------------------------------------------------------------------+-----------------+-------+--------+-------+---------|
+|                                                               4940180 |           24748 |       |        |       |         |
+|-----------------------------------------------------------------------+-----------------+-------+--------+-------+---------|
+|                                                                       |                 |       |        |       |         |
+|-----------------------------------------------------------------------+-----------------+-------+--------+-------+---------|
+| Function Name                                                         | Min             | Avg   | Median | Max   | # Calls |
+|-----------------------------------------------------------------------+-----------------+-------+--------+-------+---------|
+| assertReconciles                                                      |           29608 | 29608 |  29608 | 29608 |       1 |
+╰-----------------------------------------------------------------------+-----------------+-------+--------+-------+---------╯
+
+╭---------------------------------------------------------------+-----------------+-------+--------+-------+---------╮
+| test/invariant/InvariantMutation.t.sol:MutationToken Contract |                 |       |        |       |         |
++====================================================================================================================+
+| Deployment Cost                                               | Deployment Size |       |        |       |         |
+|---------------------------------------------------------------+-----------------+-------+--------+-------+---------|
+|                                                        494852 |            2597 |       |        |       |         |
+|---------------------------------------------------------------+-----------------+-------+--------+-------+---------|
+|                                                               |                 |       |        |       |         |
+|---------------------------------------------------------------+-----------------+-------+--------+-------+---------|
+| Function Name                                                 | Min             | Avg   | Median | Max   | # Calls |
+|---------------------------------------------------------------+-----------------+-------+--------+-------+---------|
+| allowance                                                     |            2770 |  2770 |   2770 |  2770 |       1 |
+|---------------------------------------------------------------+-----------------+-------+--------+-------+---------|
+| approve                                                       |           46274 | 46274 |  46274 | 46274 |       1 |
+|---------------------------------------------------------------+-----------------+-------+--------+-------+---------|
+| balanceOf                                                     |             541 |  1541 |   1541 |  2541 |       2 |
+|---------------------------------------------------------------+-----------------+-------+--------+-------+---------|
+| mint                                                          |           68063 | 68063 |  68063 | 68063 |       1 |
+╰---------------------------------------------------------------+-----------------+-------+--------+-------+---------╯
 
 ╭--------------------------------------------------------------+-----------------+-------+--------+-------+---------╮
 | test/mocks/AdversarialTokens.sol:FeeOnTransferToken Contract |                 |       |        |       |         |
@@ -332,31 +427,63 @@ Suite result: ok. 2 passed; 0 failed; 0 skipped; finished in 13.56s (13.55s CPU 
 | mint                                                         |           68197 | 68197 |  68197 | 68197 |       1 |
 ╰--------------------------------------------------------------+-----------------+-------+--------+-------+---------╯
 
-╭-----------------------------------------------------------+-----------------+-------+--------+-------+---------╮
-| test/mocks/AdversarialTokens.sol:ReenteringToken Contract |                 |       |        |       |         |
-+================================================================================================================+
-| Deployment Cost                                           | Deployment Size |       |        |       |         |
-|-----------------------------------------------------------+-----------------+-------+--------+-------+---------|
-|                                                    641692 |            3275 |       |        |       |         |
-|-----------------------------------------------------------+-----------------+-------+--------+-------+---------|
-|                                                           |                 |       |        |       |         |
-|-----------------------------------------------------------+-----------------+-------+--------+-------+---------|
-| Function Name                                             | Min             | Avg   | Median | Max   | # Calls |
-|-----------------------------------------------------------+-----------------+-------+--------+-------+---------|
-| allowance                                                 |            2877 |  2877 |   2877 |  2877 |       1 |
-|-----------------------------------------------------------+-----------------+-------+--------+-------+---------|
-| approve                                                   |           46282 | 46282 |  46282 | 46282 |       1 |
-|-----------------------------------------------------------+-----------------+-------+--------+-------+---------|
-| attempted                                                 |            2476 |  2476 |   2476 |  2476 |       1 |
-|-----------------------------------------------------------+-----------------+-------+--------+-------+---------|
-| balanceOf                                                 |             596 |  1596 |   1596 |  2596 |       2 |
-|-----------------------------------------------------------+-----------------+-------+--------+-------+---------|
-| blocked                                                   |            2394 |  2394 |   2394 |  2394 |       1 |
-|-----------------------------------------------------------+-----------------+-------+--------+-------+---------|
-| configure                                                 |           66632 | 66632 |  66632 | 66632 |       1 |
-|-----------------------------------------------------------+-----------------+-------+--------+-------+---------|
-| mint                                                      |           70279 | 70279 |  70279 | 70279 |       1 |
-╰-----------------------------------------------------------+-----------------+-------+--------+-------+---------╯
+╭-----------------------------------------------------------+-----------------+--------+--------+--------+---------╮
+| test/mocks/AdversarialTokens.sol:ReenteringToken Contract |                 |        |        |        |         |
++==================================================================================================================+
+| Deployment Cost                                           | Deployment Size |        |        |        |         |
+|-----------------------------------------------------------+-----------------+--------+--------+--------+---------|
+|                                                    975739 |            4825 |        |        |        |         |
+|-----------------------------------------------------------+-----------------+--------+--------+--------+---------|
+|                                                           |                 |        |        |        |         |
+|-----------------------------------------------------------+-----------------+--------+--------+--------+---------|
+| Function Name                                             | Min             | Avg    | Median | Max    | # Calls |
+|-----------------------------------------------------------+-----------------+--------+--------+--------+---------|
+| allowance                                                 |            2931 |   2931 |   2931 |   2931 |       2 |
+|-----------------------------------------------------------+-----------------+--------+--------+--------+---------|
+| approve                                                   |           46339 |  46339 |  46339 |  46339 |       2 |
+|-----------------------------------------------------------+-----------------+--------+--------+--------+---------|
+| attempted                                                 |            2516 |   2516 |   2516 |   2516 |       2 |
+|-----------------------------------------------------------+-----------------+--------+--------+--------+---------|
+| balanceOf                                                 |             630 |   1630 |   1630 |   2630 |       4 |
+|-----------------------------------------------------------+-----------------+--------+--------+--------+---------|
+| blocked                                                   |            2434 |   2434 |   2434 |   2434 |       2 |
+|-----------------------------------------------------------+-----------------+--------+--------+--------+---------|
+| configureCall                                             |          111817 | 191507 | 191507 | 271197 |       2 |
+|-----------------------------------------------------------+-----------------+--------+--------+--------+---------|
+| mint                                                      |           70629 |  70629 |  70629 |  70629 |       2 |
+|-----------------------------------------------------------+-----------------+--------+--------+--------+---------|
+| revertSelector                                            |            2268 |   2268 |   2268 |   2268 |       2 |
+╰-----------------------------------------------------------+-----------------+--------+--------+--------+---------╯
+
+╭-------------------------------------------------------------+-----------------+--------+--------+--------+---------╮
+| test/mocks/FairSlotBookBuggy.sol:FairSlotBookBuggy Contract |                 |        |        |        |         |
++====================================================================================================================+
+| Deployment Cost                                             | Deployment Size |        |        |        |         |
+|-------------------------------------------------------------+-----------------+--------+--------+--------+---------|
+|                                                     2940414 |           14664 |        |        |        |         |
+|-------------------------------------------------------------+-----------------+--------+--------+--------+---------|
+|                                                             |                 |        |        |        |         |
+|-------------------------------------------------------------+-----------------+--------+--------+--------+---------|
+| Function Name                                               | Min             | Avg    | Median | Max    | # Calls |
+|-------------------------------------------------------------+-----------------+--------+--------+--------+---------|
+| book                                                        |          290478 | 290478 | 290478 | 290478 |       1 |
+|-------------------------------------------------------------+-----------------+--------+--------+--------+---------|
+| bookings                                                    |           11694 |  11694 |  11694 |  11694 |       1 |
+|-------------------------------------------------------------+-----------------+--------+--------+--------+---------|
+| domainSeparator                                             |             956 |    956 |    956 |    956 |       1 |
+|-------------------------------------------------------------+-----------------+--------+--------+--------+---------|
+| feeBalance                                                  |            2552 |   2552 |   2552 |   2552 |       1 |
+|-------------------------------------------------------------+-----------------+--------+--------+--------+---------|
+| hashBookIntent                                              |            1569 |   1569 |   1569 |   1569 |       1 |
+|-------------------------------------------------------------+-----------------+--------+--------+--------+---------|
+| hashOffer                                                   |            2158 |   2158 |   2158 |   2158 |       2 |
+|-------------------------------------------------------------+-----------------+--------+--------+--------+---------|
+| settle                                                      |           60542 |  60542 |  60542 |  60542 |       1 |
+|-------------------------------------------------------------+-----------------+--------+--------+--------+---------|
+| shopBalance                                                 |            2486 |   2486 |   2486 |   2486 |       1 |
+|-------------------------------------------------------------+-----------------+--------+--------+--------+---------|
+| totalLiabilities                                            |            2970 |   2970 |   2970 |   2970 |       1 |
+╰-------------------------------------------------------------+-----------------+--------+--------+--------+---------╯
 
 
-Ran 5 test suites in 13.99s (14.02s CPU time): 33 tests passed, 0 failed, 0 skipped (33 total tests)
+Ran 7 test suites in 19.52s (38.63s CPU time): 62 tests passed, 0 failed, 0 skipped (62 total tests)

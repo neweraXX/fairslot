@@ -170,7 +170,7 @@ contract FairSlotBook is EIP712, ReentrancyGuard {
         _cancel(c.bookingId, b, true);
     }
 
-    function settle(bytes32 bookingId) external nonReentrant {
+    function settle(bytes32 bookingId) external virtual nonReentrant {
         Booking storage b = bookings[bookingId];
         if (b.state != BookingState.FUNDED) revert WrongState();
         if (block.timestamp < b.end) revert TooEarly();
@@ -235,6 +235,7 @@ contract FairSlotBook is EIP712, ReentrancyGuard {
     function _checkIntent(address executor, uint64 deadline) internal view { if (executor != msg.sender) revert NotExecutor(); if (block.timestamp > deadline) revert IntentExpired(); }
     function _checkNonce(address signer, uint256 nonce) internal view { if (_nonces.used(signer, nonce)) revert NonceUsed(); }
     function _recover(bytes32 digest, bytes calldata signature) internal pure returns (address signer) {
+        if (signature.length != 65) revert BadSignature();
         ECDSA.RecoverError err;
         (signer, err,) = ECDSA.tryRecover(digest, signature);
         if (err != ECDSA.RecoverError.NoError) revert BadSignature();
