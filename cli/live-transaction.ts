@@ -1,0 +1,224 @@
+import { keccak256, type Address, type Hex, type LocalAccount } from "viem";
+import { buildEvidence, type TxEvidence } from "../sdk/evidence.js";
+import { quoteFees } from "../sdk/fees.js";
+import { JsonRpcClient } from "../sdk/rpc.js";
+import {
+  preflight,
+  type PreflightInput,
+  type PreflightResult,
+} from "../sdk/preflight.js";
+import { serialize53Signed, sign53 } from "../sdk/tx53.js";
+
+export interface LiveSendResult {
+  hash: Hex;
+  evidence: TxEvidence;
+  preflight?: PreflightResult;
+}
+
+export interface LiveTransactionOptions {
+  rpc: JsonRpcClient;
+  chainId: number;
+  gasPriceCap: bigint;
+  receiptTimeoutMs?: number;
+  sponsorGasLimitCap?: bigint;
+}
+
+async function gasPrice(rpc: JsonRpcClient, cap: bigint): Promise<bigint> {
+  return (await quoteFees(rpc, cap)).maxFeePerGas;
+}
+
+async function nextNonce(
+  rpc: JsonRpcClient,
+  account: LocalAccount,
+): Promise<bigint> {
+  return BigInt(
+    await rpc.call<Hex>("eth_getTransactionCount", [
+      account.address,
+      "pending",
+    ]),
+  );
+}
+
+function supportedNonce(nonce: bigint): number {
+  if (nonce > BigInt(Number.MAX_SAFE_INTEGER)) {
+    throw new Error("NonceOutsideSupportedRange");
+  }
+  return Number(nonce);
+}
+
+async function waitForReceipt(
+  rpc: JsonRpcClient,
+  hash: Hex,
+  timeoutMs: number,
+): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const receipt = await rpc.call<unknown | null>(
+      "eth_getTransactionReceipt",
+      [hash],
+    );
+    if (receipt) return;
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+  }
+  throw new Error(`ReceiptTimeout:${hash}`);
+}
+
+async function sendSignedRaw(
+  options: LiveTransactionOptions,
+  raw: Hex,
+  account: LocalAccount,
+  nonce: bigint,
+  preflightResult?: PreflightResult,
+): Promise<LiveSendResult> {
+  const expectedHash = keccak256(raw);
+  const hash = await options.rpc.sendRaw(
+    raw,
+    expectedHash,
+    account.address,
+    nonce,
+  );
+  await waitForReceipt(options.rpc, hash, options.receiptTimeoutMs ?? 90_000);
+  const evidence = await buildEvidence(options.rpc, hash, preflightResult);
+  return {
+    hash,
+    evidence,
+    ...(preflightResult ? { preflight: preflightResult } : {}),
+  };
+}
+
+export async function sendSelfTransaction(
+  options: LiveTransactionOptions,
+  account: LocalAccount,
+  to: Address,
+  data: Hex,
+  value = 0n,
+): Promise<LiveSendResult> {
+  const [nonce, maxFeePerGas] = await Promise.all([
+    nextNonce(options.rpc, account),
+    gasPrice(options.rpc, options.gasPriceCap),
+  ]);
+  const estimate = BigInt(
+    await options.rpc.call<Hex>("eth_estimateGas", [
+      {
+        from: account.address,
+        to,
+        data,
+        value: `0x${value.toString(16)}`,
+        maxFeePerGas: `0x${maxFeePerGas.toString(16)}`,
+        maxPriorityFeePerGas: "0x0",
+      },
+    ]),
+  );
+  const gasLimit = (estimate * 6n + 4n) / 5n;
+  const raw = await account.signTransaction({
+    type: "eip1559",
+    chainId: options.chainId,
+    nonce: supportedNonce(nonce),
+    to,
+    data,
+    value,
+    gas: gasLimit,
+    maxFeePerGas,
+    maxPriorityFeePerGas: 0n,
+  });
+  return sendSignedRaw(options, raw, account, nonce);
+}
+
+export async function sendSponsoredTransaction(
+  options: LiveTransactionOptions,
+  account: LocalAccount,
+  payer: Address,
+  payerData: Hex,
+  to: Address,
+  data: Hex,
+  value = 0n,
+): Promise<LiveSendResult> {
+  const [nonce, maxFeePerGas] = await Promise.all([
+    nextNonce(options.rpc, account),
+    gasPrice(options.rpc, options.gasPriceCap),
+  ]);
+  const preflightInput: PreflightInput = {
+    from: account.address,
+    to,
+    data,
+    value,
+    chainId: BigInt(options.chainId),
+    nonce,
+    gasCeiling: options.sponsorGasLimitCap ?? 10_000_000n,
+    ...(options.sponsorGasLimitCap === undefined
+      ? {}
+      : { sponsorGasLimitCap: options.sponsorGasLimitCap }),
+    maxFeePerGas,
+    maxFeeCap: options.gasPriceCap,
+    priorityFeePerGas: 0n,
+    payer,
+    payerData,
+  };
+  const preview = await preflight(options.rpc, preflightInput);
+  if (preview.decision === "BLOCK") {
+    throw Object.assign(new Error("PreflightBlocked"), { preflight: preview });
+  }
+
+  const signed = await sign53(
+    {
+      chainId: BigInt(options.chainId),
+      nonce,
+      maxPriorityFeePerGas: 0n,
+      maxFeePerGas,
+      gasLimit: preview.gasLimit,
+      to,
+      value,
+      data,
+      accessList: [],
+      payer,
+      payerData,
+    },
+    account,
+  );
+  const raw = serialize53Signed(signed);
+  return sendSignedRaw(options, raw, account, nonce, preview);
+}
+
+/**
+ * Sends an already policy-checked sponsored call. Used only by the boundary
+ * command, where the app call is expected to revert but willPay must approve.
+ */
+export async function sendSponsoredUnchecked(
+  options: LiveTransactionOptions,
+  account: LocalAccount,
+  payer: Address,
+  payerData: Hex,
+  to: Address,
+  data: Hex,
+  gasLimit: bigint,
+): Promise<LiveSendResult> {
+  const [nonce, maxFeePerGas] = await Promise.all([
+    nextNonce(options.rpc, account),
+    gasPrice(options.rpc, options.gasPriceCap),
+  ]);
+  const signed = await sign53(
+    {
+      chainId: BigInt(options.chainId),
+      nonce,
+      maxPriorityFeePerGas: 0n,
+      maxFeePerGas,
+      gasLimit,
+      to,
+      value: 0n,
+      data,
+      accessList: [],
+      payer,
+      payerData,
+    },
+    account,
+  );
+  return sendSignedRaw(options, serialize53Signed(signed), account, nonce);
+}
+
+export async function sendActivationTransfer(
+  options: LiveTransactionOptions,
+  relay: LocalAccount,
+  customer: Address,
+): Promise<LiveSendResult> {
+  return sendSelfTransaction(options, relay, customer, "0x", 1n);
+}

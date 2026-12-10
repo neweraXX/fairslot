@@ -7,3 +7,6 @@ broadcast/
 shots/
 .drun/
 .home/
+dist/
+relay/data/
+evidence/*.tmp

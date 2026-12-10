@@ -1,0 +1,14 @@
+{
+  "chainId": 31337,
+  "book": "0x2e234DAe75C793f67A35089C9d99245E1C58470b",
+  "token": "0x5615dEB798BB3E4dFa0139dFa1b3D433Cc23b72f",
+  "offerStructHash": "0x1463a006e8ef7ec3cc2cdd7b0807746384d168b82ec8fea8336800d8fcc5f40c",
+  "offerDigest": "0x7638124fb7f4dbaddfc7b3c502acd00a4e3e59609099c630f72d58923691846b",
+  "bookIntentDigest": "0x7fb362cbe3f9b20d365581786388a5dc76011541b2c11c2c6d4dd55b03610bbe",
+  "customerActionDigest": "0x80b535aa76a891c19236ff862a6726c318146dd4ab53ee539ff4d37f4d450bfa",
+  "shopCancelDigest": "0x470a931c7fcf9a561c966e7594a5c856824b910a521bc8bbbe65b9b46f904f57",
+  "revokeOfferDigest": "0x21bc4f6bae6695dc44c73eec596464f8956c839327087c0a22e6541231381d3c",
+  "withdrawDigest": "0x4ad546ba2f4af82bd09deda49a0860c95b61ab5d44293ad45f779032b002610b",
+  "claimDigest": "0xdc6f079afeb512538c4f94bc02b35b3fe08379cc1abb6613452c87094f650c74",
+  "permitDigest": "0xe4f75fa1a78b067ab124a8289f5a1274f74ca2dca80fc24ec42326f9d6a15f14"
+}

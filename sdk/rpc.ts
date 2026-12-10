@@ -1,0 +1,115 @@
+import type { Hex } from "viem";
+
+export interface RpcError extends Error {
+  code?: number;
+}
+
+interface JsonRpcResponse<T> {
+  result?: T;
+  error?: { code: number; message: string; data?: unknown };
+}
+
+function isTransient(error: unknown): boolean {
+  if (error instanceof Error && "code" in error) {
+    return false;
+  }
+  return true;
+}
+
+export class JsonRpcClient {
+  private requestId = 0;
+
+  constructor(
+    readonly url: string,
+    readonly timeoutMs = 10_000,
+    readonly retries = 2,
+    private readonly fetchImpl: typeof fetch = fetch,
+  ) {}
+
+  async call<T>(
+    method: string,
+    params: unknown[] = [],
+    readOnly = true,
+  ): Promise<T> {
+    const maxAttempts = readOnly ? this.retries + 1 : 1;
+    let lastError: unknown;
+
+    for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), this.timeoutMs);
+
+      try {
+        const response = await this.fetchImpl(this.url, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            jsonrpc: "2.0",
+            id: ++this.requestId,
+            method,
+            params,
+          }),
+          signal: controller.signal,
+        });
+
+        if (!response.ok) {
+          throw new Error(`RpcHttp:${response.status}`);
+        }
+
+        const body = (await response.json()) as JsonRpcResponse<T>;
+        if (body.error) {
+          const rpcError = new Error(body.error.message) as RpcError;
+          rpcError.code = body.error.code;
+          throw rpcError;
+        }
+        if (!Object.hasOwn(body, "result")) {
+          throw new Error("RpcMissingResult");
+        }
+
+        return body.result as T;
+      } catch (error) {
+        lastError = error;
+        if (!readOnly || attempt + 1 === maxAttempts || !isTransient(error)) {
+          throw error;
+        }
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+
+    throw lastError;
+  }
+
+  async sendRaw(
+    raw: Hex,
+    expectedHash: Hex,
+    sender: string,
+    nonce: bigint,
+  ): Promise<Hex> {
+    try {
+      return await this.call<Hex>("eth_sendRawTransaction", [raw], false);
+    } catch (error) {
+      if (!(error instanceof DOMException) || error.name !== "AbortError") {
+        throw error;
+      }
+
+      const transaction = await this.call<unknown | null>(
+        "eth_getTransactionByHash",
+        [expectedHash],
+      );
+      if (transaction) {
+        return expectedHash;
+      }
+
+      const pendingNonce = BigInt(
+        await this.call<Hex>("eth_getTransactionCount", [sender, "pending"]),
+      );
+      if (pendingNonce > nonce) {
+        throw new Error("SendOutcomeUnknown: sender nonce advanced");
+      }
+
+      throw new Error(
+        "SendOutcomeUnknown: inspect before retry; hash and nonce unchanged",
+      );
+    }
+  }
+}

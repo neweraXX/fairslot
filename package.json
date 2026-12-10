@@ -5,10 +5,18 @@
   "license": "MIT",
   "scripts": {
     "build:contracts": "forge build",
-    "test:contracts": "forge test -vvv"
+    "test:contracts": "forge test -vvv",
+    "build": "bash ./forge.sh build && node scripts/copy-abi.mjs && tsc -p tsconfig.json",
+    "test": "npm run build && node --test dist/**/*.test.js",
+    "cli": "node dist/cli/index.js"
   },
   "devDependencies": {
     "@foundry-rs/forge": "1.7.1",
-    "@openzeppelin/contracts": "5.1.0"
+    "@openzeppelin/contracts": "5.1.0",
+    "@types/node": "22.19.1",
+    "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "viem": "2.58.10"
   }
 }
