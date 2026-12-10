@@ -94,7 +94,14 @@ contract SignatureLengthTest is Test {
         }
         uint256 secp256k1N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141;
         bytes32 malleableS = bytes32(secp256k1N - uint256(s));
-        assembly { mstore(add(highS, 64), malleableS) mstore8(add(highS, 96), xor(v, 1)) }
+        uint8 flippedV = v == 27 ? 28 : 27;
+        assembly { mstore(add(highS, 64), malleableS) mstore8(add(highS, 96), flippedV) }
+        // Chữ ký malleable vẫn hợp lệ về toán học: ecrecover thô trả đúng shop...
+        bytes32 r;
+        assembly { r := mload(add(highS, 32)) }
+        bytes32 digest = keccak256(abi.encodePacked("\x19\x01", book.domainSeparator(), book.hashOffer(o)));
+        assertEq(ecrecover(digest, flippedV, r, malleableS), vm.addr(SHOP_PK));
+        // ...nhưng hợp đồng vẫn từ chối vì s ở nửa trên (chống malleability), không phải vì v sai.
         _assertBadSignature(highS);
 
         bytes memory invalidV = bytes.concat(valid);

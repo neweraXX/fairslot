@@ -75,7 +75,8 @@ contract FairSlotBookTest is Test {
 
     function testBookRejectsExactlyAtStart() public {
         FairSlotBook.Offer memory o = _offer(1, 1);
-        o.start = uint64(block.timestamp + 1800); o.end = o.start + 1800; o.cancelBy = o.start - 1; o.expiry = o.start - 1;
+        assertEq(o.start % 1800, 0); // Offer nằm đúng lưới: lỗi chỉ có thể đến từ việc đặt đúng lúc start
+        o.expiry = o.start;          // chưa hết hạn tại start
         bytes memory sigShop = _shopSig(o);
         vm.warp(o.start);
         vm.expectRevert(FairSlotBook.BadOffer.selector);
