@@ -1,0 +1,27 @@
+{
+  "source": "_ref/starter/sponsored_tx.js (called only as a vector oracle; no implementation copied)",
+  "starterCommit": "9e5d8d65ab04525ca082cc3f1d99bc3fba689e9d",
+  "generatedAt": "offline Docker run",
+  "testKey": "public deterministic test key; never use on a network",
+  "vectors": [
+    {
+      "tx": {
+        "chainId": "688689",
+        "nonce": "4",
+        "maxPriorityFeePerGas": "0",
+        "maxFeePerGas": "2000000000",
+        "gasLimit": "21000",
+        "to": "0x0000000000000000000000000000000000000002",
+        "value": "1",
+        "data": "0x",
+        "accessList": [],
+        "payer": "0x0000000000000000000000000000000000000003",
+        "payerData": "0x1234"
+      },
+      "raw": "0x53f881830a8231048084773594008252089400000000000000000000000000000000000000020180c094000000000000000000000000000000000000000382123480a0052cdfdaf55a5031cf426086cba9719a24917381c50838d4f1d6daaff8965b7ba01d03689a73ffeebfcd0da7fe94f4c09204fcf6ca163faee92c139344b8260769",
+      "hash": "0xe7cfa750092cfe2bab3af7309f0f38a006e6c15427295ef9b4223b5adc25f076",
+      "sender": "0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf",
+      "digest": "0x7252c3bfd9bd749db50b9d4a51f4fc01424f51f92577f986e7e8a5acdd2031a3"
+    }
+  ]
+}
