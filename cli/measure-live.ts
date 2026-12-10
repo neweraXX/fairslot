@@ -30,8 +30,9 @@ import {
 } from "./measure-model.js";
 
 const deposit = 5_000_000n;
-// Enough for claim + approve + bookSelf + cancelSelf (~0.6M gas, limits +20%) at maxFee 2 gwei, with margin.
-const selfFundingWei = 3_000_000_000_000_000n;
+// Measured self cycle (run 1): fees ~0.000486 PROS; largest single reservation (bookSelf limit x 2 gwei) ~0.00072.
+// 0.0015 PROS covers both with margin at maxFee 2 gwei. Leftover stays with the throwaway customer wallet.
+const selfFundingWei = 1_500_000_000_000_000n;
 const defaultGasPriceCap = 10_000_000_000n;
 const slotLengthSeconds = 1_800n;
 const tokenNonceSelector = "0x7ecebe00";
