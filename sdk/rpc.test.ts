@@ -142,3 +142,22 @@ test("validates JSON-RPC responses contain a result", async () => {
   });
   await assert.rejects(client.call("eth_chainId"), /RpcMissingResult/);
 });
+
+test("HTTP 429 is retried with backoff, including raw sends", async () => {
+  let calls = 0;
+  const fakeFetch = (async () => {
+    calls += 1;
+    if (calls < 3) return new Response("busy", { status: 429 });
+    return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: "0xabc" }), { status: 200 });
+  }) as typeof fetch;
+  const client = new JsonRpcClient("http://rpc.invalid", 1_000, 0, fakeFetch, 6, 1);
+  const result = await client.call<string>("eth_sendRawTransaction", ["0x00"], false);
+  assert.equal(result, "0xabc");
+  assert.equal(calls, 3);
+});
+
+test("HTTP 429 gives up after the retry budget", async () => {
+  const fakeFetch = (async () => new Response("busy", { status: 429 })) as typeof fetch;
+  const client = new JsonRpcClient("http://rpc.invalid", 1_000, 0, fakeFetch, 2, 1);
+  await assert.rejects(client.call("eth_chainId"), /RpcHttp:429/);
+});
