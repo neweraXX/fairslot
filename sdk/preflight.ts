@@ -109,12 +109,7 @@ async function estimateAppGas(
   };
 
   await rpc.call("eth_call", [
-    {
-      from: input.from,
-      to: input.to,
-      data: input.data,
-      value: quantity(input.value),
-    },
+    tx,
     "latest",
   ]);
 
@@ -122,9 +117,14 @@ async function estimateAppGas(
 }
 
 function encodePaymentContext(input: PreflightInput, gasLimit: bigint): Hex {
-  const calls = input.calls ?? [
-    { to: input.to, value: input.value, data: input.data },
-  ];
+  const expectedCall = { to: input.to, value: input.value, data: input.data };
+  const calls = [expectedCall];
+  if (input.calls && (input.calls.length !== 1 ||
+      input.calls[0]?.to.toLowerCase() !== expectedCall.to.toLowerCase() ||
+      input.calls[0]?.value !== expectedCall.value ||
+      input.calls[0]?.data.toLowerCase() !== expectedCall.data.toLowerCase())) {
+    throw new Error("PaymentCallsMismatch");
+  }
   const context = encodeAbiParameters(PAYMENT_CONTEXT_ABI, [
     {
       chainId: input.chainId,
@@ -148,10 +148,23 @@ async function checkSponsor(
 ): Promise<boolean> {
   const data = encodePaymentContext(input, gasLimit);
   const result = await rpc.call<Hex>("eth_call", [
-    { from: input.from, to: input.payer, data },
+    { from: input.from, to: input.payer, data, gas: quantity(gasLimit),
+      maxFeePerGas: quantity(input.maxFeePerGas),
+      maxPriorityFeePerGas: quantity(input.priorityFeePerGas) },
     "latest",
   ]);
-  return BigInt(result) === 1n;
+  return /^0x0{63}1$/i.test(result);
+}
+
+export function assertPreflightFresh(
+  result: PreflightResult,
+  finalTx: { gasLimit: bigint; maxFeePerGas: bigint; maxPriorityFeePerGas: bigint },
+): void {
+  if (result.decision !== "SEND" || result.gasLimit !== finalTx.gasLimit ||
+      result.maxFeePerGas !== finalTx.maxFeePerGas ||
+      result.input.priorityFeePerGas !== finalTx.maxPriorityFeePerGas) {
+    throw new Error("PreflightStale");
+  }
 }
 
 export async function preflight(

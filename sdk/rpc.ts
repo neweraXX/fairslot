@@ -1,4 +1,5 @@
 import type { Hex } from "viem";
+import { keccak256 } from "viem";
 
 export interface RpcError extends Error {
   code?: number;
@@ -59,8 +60,7 @@ export class JsonRpcClient {
         });
 
         if (response.status === 429 && rateLimitedAttempts < this.rateLimitRetries) {
-          // HTTP 429 is refused at the gateway before the node sees the request,
-          // so retrying is safe even for eth_sendRawTransaction.
+          // Retry the identical raw transaction: its hash and sender nonce stay fixed.
           rateLimitedAttempts += 1;
           attempt -= 1;
           await sleep(this.rateLimitBackoffMs * 2 ** (rateLimitedAttempts - 1));
@@ -99,10 +99,15 @@ export class JsonRpcClient {
     expectedHash: Hex,
     sender: string,
     nonce: bigint,
-  ): Promise<Hex> {
+  ): Promise<Hex | { status: "CHECK_BY_HASH"; hash: Hex }> {
+    const hash = keccak256(raw);
+    if (hash.toLowerCase() !== expectedHash.toLowerCase()) throw new Error("RawTransactionHashMismatch");
     try {
       return await this.call<Hex>("eth_sendRawTransaction", [raw], false);
     } catch (error) {
+      if (error instanceof Error && /already known|nonce too low/i.test(error.message)) {
+        return { status: "CHECK_BY_HASH", hash };
+      }
       if (!(error instanceof DOMException) || error.name !== "AbortError") {
         throw error;
       }

@@ -6,6 +6,7 @@ import {
   type Hex,
   type LocalAccount,
 } from "viem";
+import { fromLocalAccount, signAndVerify, type TypedSigner } from "./signer.js";
 
 export const CHAIN_ID = 688689;
 export const BOOK_TYPES = {
@@ -193,13 +194,13 @@ export function digestToken<K extends keyof typeof TOKEN_TYPES>(
   } as never);
 }
 export async function signBookTyped<K extends keyof typeof BOOK_TYPES>(
-  account: LocalAccount,
+  signer: LocalAccount | TypedSigner,
   book: Address,
   chainId: number,
   type: K,
   message: Record<string, unknown>,
 ): Promise<Hex> {
-  return account.signTypedData({
+  return signAndVerify("signTypedData" in signer ? signer : fromLocalAccount(signer), {
     domain: domainBook(chainId, book),
     types: { [type]: BOOK_TYPES[type] } as never,
     primaryType: type,
@@ -207,13 +208,13 @@ export async function signBookTyped<K extends keyof typeof BOOK_TYPES>(
   } as never);
 }
 export async function signTokenTyped<K extends keyof typeof TOKEN_TYPES>(
-  account: LocalAccount,
+  signer: LocalAccount | TypedSigner,
   token: Address,
   chainId: number,
   type: K,
   message: Record<string, unknown>,
 ): Promise<Hex> {
-  return account.signTypedData({
+  return signAndVerify("signTypedData" in signer ? signer : fromLocalAccount(signer), {
     domain: domainToken(chainId, token),
     types: { [type]: TOKEN_TYPES[type] } as never,
     primaryType: type,

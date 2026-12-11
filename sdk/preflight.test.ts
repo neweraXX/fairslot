@@ -3,6 +3,7 @@ import test from "node:test";
 import { decodeAbiParameters, type Address, type Hex } from "viem";
 import {
   PAYMENT_CONTEXT_ABI,
+  assertPreflightFresh,
   preflight,
   type PreflightInput,
 } from "./preflight.js";
@@ -188,4 +189,42 @@ test("builds PaymentContext with the required eight fields", async () => {
   assert.equal(context.gasLimit, 25_200n);
   assert.equal(context.payerData, input.payerData);
   assert.equal(context.calls.length, 1);
+});
+
+test("rejects willPay true encoded as a noncanonical short value", async () => {
+  const { rpc } = makeRpc({ sponsorResult: "0x01" });
+  const result = await preflight(rpc, input);
+  assert.equal(result.decision, "BLOCK");
+  assert.ok(result.reasons.includes("SponsorWillPayFalse"));
+});
+
+test("rejects willPay values with nonzero high bytes", async () => {
+  const { rpc } = makeRpc({ sponsorResult: `0x${"01"}${"00".repeat(30)}01` });
+  const result = await preflight(rpc, input);
+  assert.ok(result.reasons.includes("SponsorWillPayFalse"));
+});
+
+test("blocks when caller-supplied calls differ from the signed transaction", async () => {
+  const { rpc } = makeRpc();
+  const result = await preflight(rpc, { ...input, calls: [{ to: payer, value: 0n, data: "0x" }] });
+  assert.equal(result.decision, "BLOCK");
+  assert.ok(result.reasons.some((reason) => reason.includes("PaymentCallsMismatch")));
+});
+
+test("preflight freshness rejects a changed max fee", async () => {
+  const { rpc } = makeRpc();
+  const result = await preflight(rpc, input);
+  assert.throws(() => assertPreflightFresh(result, { gasLimit: result.gasLimit, maxFeePerGas: result.maxFeePerGas + 1n, maxPriorityFeePerGas: input.priorityFeePerGas }), /PreflightStale/);
+});
+
+test("preflight freshness rejects a changed gas limit", async () => {
+  const { rpc } = makeRpc();
+  const result = await preflight(rpc, input);
+  assert.throws(() => assertPreflightFresh(result, { gasLimit: result.gasLimit + 1n, maxFeePerGas: result.maxFeePerGas, maxPriorityFeePerGas: input.priorityFeePerGas }), /PreflightStale/);
+});
+
+test("preflight freshness rejects a changed priority fee", async () => {
+  const { rpc } = makeRpc();
+  const result = await preflight(rpc, input);
+  assert.throws(() => assertPreflightFresh(result, { gasLimit: result.gasLimit, maxFeePerGas: result.maxFeePerGas, maxPriorityFeePerGas: 1n }), /PreflightStale/);
 });

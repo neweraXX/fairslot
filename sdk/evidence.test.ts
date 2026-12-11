@@ -48,6 +48,7 @@ function mockRpc(options: MockOptions = {}) {
         result = options.receiptMissing
           ? null
           : {
+              transactionHash: hash,
               blockNumber: "0x10",
               blockHash,
               status: options.status ?? "0x1",
@@ -116,7 +117,7 @@ test("loads sender balance at block minus one and at inclusion block", async () 
   assert.equal(evidence.senderBalanceAfter, "16");
 });
 
-test("classifies sender-paid failed receipt as sponsor decline", async () => {
+test("does not claim sponsor decline without nonce and block transaction evidence", async () => {
   const fee = 20_480n * 1_000_000_000n;
   const before = fee + 1_000_000n;
   const { rpc } = mockRpc({
@@ -125,13 +126,13 @@ test("classifies sender-paid failed receipt as sponsor decline", async () => {
     afterBalance: "0xf4240",
   });
   const evidence = await buildEvidence(rpc, hash);
-  assert.equal(evidence.classifier, "SPONSOR_DECLINED");
+  assert.equal(evidence.classifier, "UNKNOWN");
 });
 
-test("classifies an included failed sponsored call when sender paid nothing", async () => {
+test("does not claim sponsor approval from payer field alone", async () => {
   const { rpc } = mockRpc({ status: "0x0" });
   const evidence = await buildEvidence(rpc, hash);
-  assert.equal(evidence.classifier, "APPROVED_APP_REVERT");
+  assert.equal(evidence.classifier, "UNKNOWN");
 });
 
 test("keeps fee attribution unknown without historical balances", async () => {
@@ -142,9 +143,11 @@ test("keeps fee attribution unknown without historical balances", async () => {
   assert.equal(evidence.senderBalanceAfter, null);
 });
 
-test("fails closed when transaction is pending or has no receipt", async () => {
+test("returns null snapshot fields when transaction has no receipt", async () => {
   const { rpc } = mockRpc({ receiptMissing: true });
-  await assert.rejects(buildEvidence(rpc, hash), /TransactionNotMined/);
+  const evidence = await buildEvidence(rpc, hash);
+  assert.equal(evidence.ownerBalanceBefore, null);
+  assert.equal(evidence.validity, "UNKNOWN");
 });
 
 test("makeEvidence uses decimal wei strings for derived values", () => {

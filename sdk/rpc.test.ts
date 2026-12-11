@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { Hex } from "viem";
+import { keccak256, type Hex } from "viem";
 import { JsonRpcClient } from "./rpc.js";
 
 type Request = { id: number; method: string; params: unknown[] };
@@ -66,7 +66,7 @@ test("does not retry a raw transaction broadcast error", async () => {
 
 test("returns expected hash after a send timeout when the hash is found", async () => {
   const methods: string[] = [];
-  const hash = `0x${"12".repeat(32)}` as Hex;
+  const hash = keccak256("0x53c0");
   const client = new JsonRpcClient("mock:", 100, 1, async (_url, init) => {
     const request = requestOf(init);
     methods.push(request.method);
@@ -84,7 +84,7 @@ test("returns expected hash after a send timeout when the hash is found", async 
 
 test("does not resend after timeout when the sender nonce has advanced", async () => {
   const methods: string[] = [];
-  const hash = `0x${"34".repeat(32)}` as Hex;
+  const hash = keccak256("0x53c0");
   const client = new JsonRpcClient("mock:", 100, 1, async (_url, init) => {
     const request = requestOf(init);
     methods.push(request.method);
@@ -108,7 +108,7 @@ test("does not resend after timeout when the sender nonce has advanced", async (
 });
 
 test("requires manual inspection after timeout when hash and nonce are unchanged", async () => {
-  const hash = `0x${"56".repeat(32)}` as Hex;
+  const hash = keccak256("0x53c0");
   const client = new JsonRpcClient("mock:", 100, 1, async (_url, init) => {
     const request = requestOf(init);
     if (request.method === "eth_sendRawTransaction") {
@@ -160,4 +160,29 @@ test("HTTP 429 gives up after the retry budget", async () => {
   const fakeFetch = (async () => new Response("busy", { status: 429 })) as typeof fetch;
   const client = new JsonRpcClient("http://rpc.invalid", 1_000, 0, fakeFetch, 2, 1);
   await assert.rejects(client.call("eth_chainId"), /RpcHttp:429/);
+});
+
+test("already known after an identical-send retry returns CHECK_BY_HASH", async () => {
+  const raw = "0x53c0" as Hex;
+  const hash = keccak256(raw);
+  let attempts = 0;
+  const client = new JsonRpcClient("mock:", 100, 0, async (_url, init) => {
+    const request = requestOf(init);
+    attempts += 1;
+    if (attempts === 1) return new Response("gateway busy", { status: 429 });
+    return errorReply(request.id, -32000, "already known");
+  }, 1, 1);
+  const result = await client.sendRaw(raw, hash, "0x0000000000000000000000000000000000000001", 0n);
+  assert.deepEqual(result, { status: "CHECK_BY_HASH", hash });
+  assert.equal(attempts, 2);
+});
+
+test("nonce too low after retry returns the locally computed hash for lookup", async () => {
+  const raw = "0x53c0" as Hex;
+  const hash = keccak256(raw);
+  const client = new JsonRpcClient("mock:", 100, 0, async (_url, init) => {
+    const request = requestOf(init);
+    return errorReply(request.id, -32000, "nonce too low");
+  });
+  assert.deepEqual(await client.sendRaw(raw, hash, "0x0000000000000000000000000000000000000001", 0n), { status: "CHECK_BY_HASH", hash });
 });

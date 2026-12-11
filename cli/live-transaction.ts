@@ -71,12 +71,13 @@ async function sendSignedRaw(
   preflightResult?: PreflightResult,
 ): Promise<LiveSendResult> {
   const expectedHash = keccak256(raw);
-  const hash = await options.rpc.sendRaw(
+  const sendResult = await options.rpc.sendRaw(
     raw,
     expectedHash,
     account.address,
     nonce,
   );
+  const hash = typeof sendResult === "string" ? sendResult : sendResult.hash;
   await waitForReceipt(options.rpc, hash, options.receiptTimeoutMs ?? 90_000);
   const evidence = await buildEvidence(options.rpc, hash, preflightResult);
   return {

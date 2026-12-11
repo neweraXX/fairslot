@@ -104,13 +104,16 @@ function appendSuccessfulTransaction(
   result: Awaited<ReturnType<typeof sendSelfTransaction>>,
   phase: "setup" | "cycle",
 ): void {
+  if (result.evidence.status === null || result.evidence.feeWei === null) {
+    throw new Error("RequiredReceiptFeeEvidenceUnavailable");
+  }
   context.transactions.push({
     ...values,
     phase,
     hash: result.hash,
-    status: result.evidence.status,
+    status: result.evidence.status ?? -1,
     feeWei: BigInt(result.evidence.feeWei),
-    quotaReservedWei: BigInt(result.evidence.quotaReservedWei),
+    quotaReservedWei: BigInt(result.evidence.reservationUpperBoundWei ?? result.evidence.quotaReservedWei ?? "0"),
     evidence: result.evidence,
   });
 }
