@@ -5,6 +5,7 @@ import { JsonRpcClient } from "../sdk/rpc.js";
 import { quoteFees } from "../sdk/fees.js";
 import { RelayEngine, type LedgerRow, type RelayAdapter } from "./engine.js";
 import { createRelayHttpServer } from "./http.js";
+import { OfferService } from "./offers.js";
 
 function requiredEnvironment(name: string): string {
   const value = process.env[name];
@@ -112,6 +113,31 @@ const adapter: RelayAdapter = {
       await rpc.call<Hex>("eth_getBalance", [relayAccount.address, "latest"]),
     );
   },
+  async relayNonces() {
+    const [latest, pending] = await Promise.all([
+      rpc.call<Hex>("eth_getTransactionCount", [relayAccount.address, "latest"]),
+      rpc.call<Hex>("eth_getTransactionCount", [relayAccount.address, "pending"]),
+    ]);
+    return { latest: BigInt(latest), pending: BigInt(pending) };
+  },
+  async accountState(k: Address) {
+    const [balance, nonce] = await Promise.all([
+      rpc.call<Hex>("eth_getBalance", [k, "latest"]),
+      rpc.call<Hex>("eth_getTransactionCount", [k, "latest"]),
+    ]);
+    return { balance: BigInt(balance), nonce: BigInt(nonce) };
+  },
+  async latestBlockNumber() {
+    return BigInt(await rpc.call<Hex>("eth_blockNumber"));
+  },
+  async blockTimestamp(number: bigint) {
+    const block = await rpc.call<{ timestamp: Hex } | null>("eth_getBlockByNumber", [`0x${number.toString(16)}`, false]);
+    if (!block) throw new Error("DailyBudgetBlockUnavailable");
+    return BigInt(block.timestamp);
+  },
+  async relayNonceAt(number: bigint) {
+    return BigInt(await rpc.call<Hex>("eth_getTransactionCount", [relayAccount.address, `0x${number.toString(16)}`]));
+  },
 };
 
 const engine = new RelayEngine(
@@ -120,9 +146,25 @@ const engine = new RelayEngine(
   adapter,
   BigInt(process.env.MIN_RELAY_BALANCE_WEI ?? "1000000000000000"),
   BigInt(process.env.DAILY_BUDGET_WEI ?? "10000000000000000"),
+  Date.now,
+  21_000n * relayGasPriceCap + 1n,
 );
 
+const offersEnabled = process.env.RELAY_OFFERS_ENABLED === "true";
+const offerService = offersEnabled ? new OfferService({
+  enabled: true,
+  privateKey: requiredEnvironment("SHOP_DEMO_PRIVATE_KEY") as Hex,
+  relayPrivateKey,
+  book: requiredEnvironment("OFFERS_BOOK_ADDRESS") as Address,
+  chainId,
+  feeBps: Number(process.env.OFFERS_FEE_BPS ?? "125"),
+  cacheTtlMs: Number(process.env.OFFERS_CACHE_TTL_MS ?? "60000"),
+  rpc,
+}) : undefined;
+
 await engine.load();
+engine.startReconciliation(Number(process.env.RELAY_RECONCILE_INTERVAL_MS ?? "30000"));
+offerService?.start(Number(process.env.OFFERS_REFRESH_INTERVAL_MS ?? "60000"));
 
 const server = createRelayHttpServer(engine, {
   allowedHosts: commaSeparatedSet(process.env.ALLOWED_HOSTS, "localhost"),
@@ -131,6 +173,11 @@ const server = createRelayHttpServer(engine, {
   minuteLimit: Number(process.env.RATE_LIMIT_MINUTE ?? "10"),
   hourLimit: Number(process.env.RATE_LIMIT_HOUR ?? "50"),
   dayLimit: Number(process.env.RATE_LIMIT_DAY ?? "100"),
+  trustProxy: process.env.RELAY_TRUST_PROXY === "true",
+  cleanupIntervalMs: Number(process.env.RELAY_CLEANUP_INTERVAL_MS ?? "60000"),
+  disableCleanupTimer: false,
+  retryAfterSeconds: Number(process.env.RELAY_RETRY_AFTER_SECONDS ?? "10"),
+  ...(offerService ? { offers: offerService } : {}),
 });
 
 server.listen(port, "0.0.0.0", () => {
@@ -140,6 +187,8 @@ server.listen(port, "0.0.0.0", () => {
 });
 
 function stop(serverToStop: ReturnType<typeof createServer>): void {
+  engine.stopReconciliation();
+  offerService?.stop();
   serverToStop.close(() => process.exit(0));
 }
 

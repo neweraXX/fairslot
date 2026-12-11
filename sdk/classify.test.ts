@@ -23,7 +23,7 @@ test("attributes a reverted app transaction from sender and payer evidence", () 
     effectiveGasPrice: 1n,
     payer: "0x0000000000000000000000000000000000000001",
   });
-  assert.equal(result.classification, "APPROVED_APP_REVERT");
+  assert.equal(result.classification, "UNKNOWN");
 });
 
 test("attributes sender-paid gas to sponsor decline", () => {
@@ -34,7 +34,7 @@ test("attributes sender-paid gas to sponsor decline", () => {
     gasUsed: 10n,
     effectiveGasPrice: 1n,
   });
-  assert.equal(result.classification, "SPONSOR_DECLINED");
+  assert.equal(result.classification, "UNKNOWN");
 });
 
 test("does not misclassify a one-wei sender loss as a complete fee payment", () => {
@@ -47,7 +47,6 @@ test("does not misclassify a one-wei sender loss as a complete fee payment", () 
     payer: "0x0000000000000000000000000000000000000001",
   });
   assert.equal(result.classification, "UNKNOWN");
-  assert.match(result.reason, /balance fell by 1 wei/);
 });
 
 test("keeps RPC rejection and timeout as separate outcomes", () => {
@@ -78,7 +77,7 @@ test("uses Atlantic challenge fixture for a sponsor decline", () => {
     gasUsed,
     effectiveGasPrice: gasPrice,
   });
-  assert.equal(result.classification, "SPONSOR_DECLINED");
+  assert.equal(result.classification, "UNKNOWN");
 });
 
 test("uses Atlantic challenge fixture for approved app revert", () => {
@@ -108,7 +107,7 @@ test("uses Atlantic challenge fixture for approved app revert", () => {
     effectiveGasPrice: gasPrice,
     payer: step.payer,
   });
-  assert.equal(result.classification, "APPROVED_APP_REVERT");
+  assert.equal(result.classification, "UNKNOWN");
 });
 
 test("uses Atlantic control fixture for success", () => {
@@ -119,4 +118,62 @@ test("uses Atlantic control fixture for success", () => {
     classifyTx({ receiptStatus: document.forensics.statusRaw }).classification,
     "SUCCESS",
   );
+});
+
+test("ordinary transaction reverts are classified as self paid", () => {
+  assert.equal(classifyTx({ receiptStatus: 0, txType: "0x2" }).classification, "APP_REVERT_SELF_PAID");
+});
+
+test("receipt overrides a stale timeout flag", () => {
+  const result = classifyTx({ receiptStatus: 1, timedOut: true });
+  assert.equal(result.outcome, "SUCCESS");
+  assert.equal(result.classification, "SUCCESS");
+});
+
+test("sponsor reservation requires matching approval, payer, and exact reserved quota", () => {
+  const result = classifyTx({ receiptStatus: 0, txType: "0x53", payer: "0x1",
+    sponsorApproved: true, remainingBudgetBefore: 100n, remainingBudgetAfter: 80n,
+    gasLimit: 10n, maxFeePerGas: 2n });
+  assert.equal(result.feeAttribution, "SPONSOR_RESERVED");
+  assert.match(result.attributionLabel!, /not an actual fee debit/);
+});
+
+test("whole-block inference is explicitly qualified", () => {
+  const result = classifyTx({ receiptStatus: 0, txType: "0x53", payer: "0x1",
+    senderBalanceBefore: 50n, senderBalanceAfter: 40n,
+    senderNonceBefore: 4n, senderNonceAfter: 5n, otherTransactionsToSender: false });
+  assert.equal(result.feeAttribution, "INFERRED_FROM_BALANCE");
+  assert.match(result.attributionLabel!, /internal transfers cannot be excluded/);
+});
+
+// §6b.3 (clarified 11/12): attribution is a confidence level; who paid is decided by numbers.
+const isolatedRevert = {
+  receiptStatus: 0, txType: "0x53", payer: "0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356",
+  gasUsed: 50_000n, effectiveGasPrice: 1_000_000_000n,
+  senderNonceBefore: 7n, senderNonceAfter: 8n, otherTransactionsToSender: false,
+} as const;
+
+test("inferred level with zero sender debit means the sponsor approved and the app reverted", () => {
+  const result = classifyTx({ ...isolatedRevert, senderBalanceBefore: 1n, senderBalanceAfter: 1n });
+  assert.equal(result.feeAttribution, "INFERRED_FROM_BALANCE");
+  assert.equal(result.classification, "APPROVED_APP_REVERT");
+});
+
+test("inferred level with the exact fee debited from the sender means the sponsor declined", () => {
+  const fee = 50_000n * 1_000_000_000n;
+  const result = classifyTx({ ...isolatedRevert, senderBalanceBefore: fee + 1n, senderBalanceAfter: 1n });
+  assert.equal(result.feeAttribution, "INFERRED_FROM_BALANCE");
+  assert.equal(result.classification, "SPONSOR_DECLINED");
+});
+
+test("inferred level with an unexplained sender delta stays unknown", () => {
+  const result = classifyTx({ ...isolatedRevert, senderBalanceBefore: 10_000n, senderBalanceAfter: 1n });
+  assert.equal(result.feeAttribution, "INFERRED_FROM_BALANCE");
+  assert.equal(result.classification, "UNKNOWN");
+});
+
+test("a sender that is not isolated in its block gives no fee attribution", () => {
+  const result = classifyTx({ ...isolatedRevert, otherTransactionsToSender: true, senderBalanceBefore: 1n, senderBalanceAfter: 1n });
+  assert.equal(result.feeAttribution, "UNKNOWN");
+  assert.equal(result.classification, "UNKNOWN");
 });

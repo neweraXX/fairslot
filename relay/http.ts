@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { Address } from "viem";
-import { RelayEngine, type Challenge } from "./engine.js";
+import { RelayEngine, RelayPaused, type Challenge } from "./engine.js";
+import type { OfferService } from "./offers.js";
 
 export interface RelayHttpOptions {
   allowedHosts: ReadonlySet<string>;
@@ -11,6 +12,11 @@ export interface RelayHttpOptions {
   dayLimit: number;
   ipMinuteLimit?: number;
   keyMinuteLimit?: number;
+  trustProxy?: boolean;
+  disableCleanupTimer?: boolean;
+  cleanupIntervalMs?: number;
+  retryAfterSeconds?: number;
+  offers?: OfferService;
   now?: () => number;
 }
 
@@ -20,13 +26,25 @@ interface RequestBody {
   sig?: unknown;
 }
 
-class SlidingRateLimiter {
+export class SlidingRateLimiter {
   private readonly requests = new Map<string, number[]>();
 
   constructor(
     private readonly options: RelayHttpOptions,
     private readonly now: () => number,
   ) {}
+
+  get size(): number { return this.requests.size; }
+
+  prune(): void {
+    const cutoff = this.now() - 24 * 60 * 60 * 1000;
+    for (const [key, times] of this.requests) {
+      const recent = times.filter((time) => time > cutoff);
+      if (recent.length) this.requests.set(key, recent);
+      else this.requests.delete(key);
+    }
+    while (this.requests.size > 20_000) this.requests.delete(this.requests.keys().next().value!);
+  }
 
   allow(
     key: string,
@@ -135,8 +153,10 @@ export function createRelayHttpServer(
 ): Server {
   const now = options.now ?? Date.now;
   const rateLimiter = new SlidingRateLimiter(options, now);
+  const cleanup = options.disableCleanupTimer ? undefined : setInterval(() => rateLimiter.prune(), options.cleanupIntervalMs ?? 60_000);
+  cleanup?.unref();
 
-  return createServer(async (request, response) => {
+  const server = createServer(async (request, response) => {
     secureHeaders(response);
 
     const host = (request.headers.host ?? "").split(":")[0]!.toLowerCase();
@@ -164,22 +184,50 @@ export function createRelayHttpServer(
       return;
     }
 
+    const forwarded = options.trustProxy ? request.headers["x-forwarded-for"] : undefined;
+    const forwardedIp = typeof forwarded === "string" ? forwarded.split(",").at(-1)?.trim() : undefined;
+    const ip = forwardedIp || request.socket.remoteAddress || "unknown";
+    if (!rateLimiter.allow(`ip:${ip}`, {
+      minute: options.ipMinuteLimit ?? options.minuteLimit,
+      hour: options.hourLimit, day: options.dayLimit,
+    })) {
+      response.setHeader("retry-after", "60");
+      response.writeHead(429).end();
+      return;
+    }
+
+    if (request.method === "GET" && request.url?.startsWith("/activation/")) {
+      const k = decodeURIComponent(request.url.slice("/activation/".length)).toLowerCase();
+      writeJson(response, { status: await engine.activationStatus(k) });
+      return;
+    }
+    if (request.method === "GET" && request.url === "/offers") {
+      if (!options.offers) {
+        response.writeHead(503, { "retry-after": "60" }).end();
+        return;
+      }
+      try { writeJson(response, await options.offers.getManifest()); }
+      catch {
+        response.writeHead(503, { "retry-after": "10" });
+        writeJson(response, { error: "OffersTemporarilyUnavailable", retryAfter: 10 });
+      }
+      return;
+    }
+    if (request.url === "/offers") {
+      response.writeHead(405, { allow: "GET" }).end();
+      return;
+    }
+
     try {
       const body = await readJsonBody(request, options.bodyLimitBytes);
       const keys = requestKey(request, body);
-      if (
-        !rateLimiter.allow(`ip:${keys.ip}`, {
-          minute: options.ipMinuteLimit ?? options.minuteLimit,
-          hour: options.hourLimit,
-          day: options.dayLimit,
-        }) ||
-        (keys.k !== "" &&
+      if (keys.k !== "" &&
           !rateLimiter.allow(`k:${keys.k}`, {
             minute: options.keyMinuteLimit ?? options.minuteLimit,
             hour: options.hourLimit,
             day: options.dayLimit,
-          }))
-      ) {
+          })) {
+        response.setHeader("retry-after", "60");
         response.writeHead(429).end();
         return;
       }
@@ -207,6 +255,12 @@ export function createRelayHttpServer(
 
       response.writeHead(404).end();
     } catch (error) {
+      if (error instanceof RelayPaused) {
+        response.setHeader("retry-after", String(options.retryAfterSeconds ?? 10));
+        response.statusCode = 503;
+        writeJson(response, { error: error.reason, retryAfter: options.retryAfterSeconds ?? 10 });
+        return;
+      }
       const status =
         error instanceof Error && error.message === "BodyTooLarge" ? 413 : 400;
       response.statusCode = status;
@@ -215,4 +269,6 @@ export function createRelayHttpServer(
       });
     }
   });
+  server.on("close", () => { if (cleanup) clearInterval(cleanup); });
+  return server;
 }

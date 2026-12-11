@@ -4,8 +4,8 @@ FairSlot is a Pharos Atlantic appointment deposit prototype. Its Solidity contra
 
 The TypeScript code has three modules:
 
-- `sdk/` implements Pharos type `0x53` RLP signing and parsing, contract typed data and calldata, preflight, transaction classification, evidence, and JSON-RPC access.
-- `relay/` is a built-in Node HTTP service. It activates a session key with one wei and persists the signed transaction in an fsynced JSONL ledger before broadcasting.
+- `sdk/` implements Pharos type `0x53` RLP signing and parsing, contract typed data and calldata, preflight, evidence, and JSON-RPC access. Typed signing supports local accounts, EIP-1193 wallets, and Privy-style sign functions; signatures are recovered against the original typed data before use. Evidence checks canonical transaction data and labels whole-block fee inference explicitly.
+- `relay/` is a built-in Node HTTP service. It activates a session key with one wei, reconciles pending work against chain state, and can publish a pre-signed demo offer manifest.
 - `cli/` verifies evidence, measures sponsored and self-paid cycles, reproduces boundary cases, and scans the worktree for secrets.
 
 ## Build and offline tests
@@ -18,7 +18,7 @@ bash /Users/ha-laptop/Desktop/hackathon-hq/tools/codex-build/drun.sh --image nod
 bash /Users/ha-laptop/Desktop/hackathon-hq/tools/codex-build/drun.sh --image node:22-bookworm -- bash ./forge.sh test
 ```
 
-`npm test` builds strict TypeScript, then runs Node's built-in test runner. Its 95 tests use committed public fixtures or local mocks and do not contact Atlantic. `test/DigestVectors.t.sol` writes the Solidity digest vectors to `sdk/test/vectors/contracts.json`; the TypeScript tests compare every Book and Token digest against those vectors.
+`npm test` builds strict TypeScript, then runs Node's built-in test runner. The TypeScript suite uses committed public fixtures or local RPC mocks and does not contact Atlantic. `test/DigestVectors.t.sol` writes the Solidity digest vectors to `sdk/test/vectors/contracts.json`; the TypeScript tests compare every Book and Token digest against those vectors.
 
 ## CLI
 
@@ -39,8 +39,8 @@ Install the pre-push hook after building with `cp scripts/pre-push .git/hooks/pr
 
 ## Relay
 
-Copy `relay/.env.example` to a private environment file and set a dedicated relay key, RPC URL, host/origin allowlists, rate limits, and balance/budget thresholds. Build, then run `node dist/relay/server.js` or build the supplied non-root Docker image. Persist `relay/data` outside an ephemeral container. The relay does not retry a timed-out broadcast. On restart it reconciles by receipt, transaction, relay nonce, and receiver balance; inconclusive rows remain reserved as `unknown` for operator review. Rate limits are process-local, so run a single relay instance unless a shared limiter is added.
+Copy `relay/.env.example` to a private environment file and set a dedicated relay key, RPC URL, host/origin allowlists, rate limits, and balance/budget thresholds. `RELAY_TRUST_PROXY` enables proxy-derived client IP parsing; keep it off unless the service is behind a trusted proxy. `RELAY_OFFERS_ENABLED` controls `GET /offers`; when enabled, set a distinct `SHOP_DEMO_PRIVATE_KEY`, `OFFERS_BOOK_ADDRESS`, and fee/cache settings. `/offers` only serves the pre-signed manifest and ignores client offer payloads. Activation status is available at `GET /activation/:k`. Pending reservations stay held until reconciled. After restart, the relay pauses while pending nonce exceeds latest and builds a daily budget upper bound from nonce history and the UTC boundary block.
 
 ## Known limits
 
-Atlantic requires a sender account to have received at least one wei. If `willPay` rejects at execution, the transaction may still be included and the sender can pay. Preflight is a point-in-time simulation; it cannot guarantee later sponsor approval. Historical balance RPC support is required to distinguish a sponsor decline from some app reverts; missing balance evidence is classified `UNKNOWN`. The contract has shared storage hot spots and no sweep path for accidental token transfers. The prototype does not prove that a customer used the service or that a review comment remains available.
+Atlantic requires a sender account to have received at least one wei. If `willPay` rejects at execution, the transaction may still be included and the sender can pay. Preflight is a point-in-time simulation; it cannot guarantee later sponsor approval. Evidence checks transaction/receipt hashes, the canonical block, chain id, expected Book/Token code hashes, and configured emitters/events. Fee attribution is reported in three confidence levels: `SPONSOR_RESERVED` records a sponsor quota reservation (not the fee paid), `INFERRED_FROM_BALANCE` is explicitly whole-block inference that cannot exclude internal transfers on this RPC, and `UNKNOWN` means evidence is insufficient. The contract has shared storage hot spots and no sweep path for accidental token transfers. The prototype does not prove that a customer used the service or that a review comment remains available.
