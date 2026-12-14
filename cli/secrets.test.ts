@@ -112,3 +112,49 @@ test("deduplicates repeated key findings", async () => {
   });
   assert.equal(new Set(result.findings).size, result.findings.length);
 });
+
+// Fixtures are assembled at runtime so this test file does not contain a real-looking local path.
+const homePrefix = ["", "Users", ""].join("/");
+
+test("detects a macOS home directory path in piped history", async () => {
+  const line = `+bash ${homePrefix}alice${"/"}Desktop/tools/run.sh`;
+  const result = await scanSecrets({ root: process.cwd(), stdinText: line, gitFiles: [] });
+  assert.ok(result.findings.includes("history line 1: local filesystem path"));
+});
+
+test("detects a Linux home path and a Windows user path", async () => {
+  const linux = `+cd ${["", "home", "bob", "project"].join("/")}`;
+  const windows = `+cd C:${"\\"}Users${"\\"}carol${"\\"}project`;
+  const result = await scanSecrets({
+    root: process.cwd(),
+    stdinText: `${linux}\n${windows}`,
+    gitFiles: [],
+  });
+  assert.ok(result.findings.includes("history line 1: local filesystem path"));
+  assert.ok(result.findings.includes("history line 2: local filesystem path"));
+});
+
+test("allows placeholder and container home paths", async () => {
+  await withTempRoot(async (root) => {
+    const text = [`${homePrefix}you/project`, `${homePrefix}example/app`, "/home/node/.npm"].join("\n");
+    const result = await scanSecrets({ root, stdinText: text, gitFiles: [] });
+    assert.ok(!result.findings.some((finding) => finding.includes("local filesystem path")));
+  });
+});
+
+test("flags a local path inside a scanned source file", async () => {
+  await withTempRoot(async (root) => {
+    await writeFile(join(root, "notes.md"), `run ${homePrefix}dave/work/x.sh\n`);
+    const result = await scanSecrets({ root, gitFiles: [] });
+    assert.ok(result.findings.some((finding) => finding.endsWith("notes.md:line 1: local filesystem path")));
+  });
+});
+
+test("ignores a local path in an untracked working file", async () => {
+  await withTempRoot(async (root) => {
+    await writeFile(join(root, "scratch.md"), `run ${homePrefix}erin/work/x.sh\n`);
+    await writeFile(join(root, "README.md"), "clean\n");
+    const result = await scanSecrets({ root, gitFiles: ["README.md"] });
+    assert.ok(!result.findings.some((finding) => finding.includes("local filesystem path")));
+  });
+});

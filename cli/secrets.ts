@@ -7,6 +7,13 @@ const assignmentPattern =
 const quotedMnemonicPattern =
   /\bMNEMONIC\s*[:=]\s*["'](?!YOUR_|<|\$\{)[^"']{20,}["']/i;
 const trackedEnvPattern = /(?:^|\/)\.env(?:\.[^/]*)?$/i;
+// Absolute paths into someone's home directory reveal the account name and folder layout.
+// Placeholder owners that are safe to publish (containers, docs) are allowed.
+const localPathPattern =
+  /(?:\/Users\/|\/home\/|[A-Za-z]:\\Users\\)([A-Za-z0-9._-]+)[/\\]/;
+const harmlessPathOwners = new Set([
+  "you", "user", "your-name", "username", "example", "runner", "node", "pwuser", "me",
+]);
 
 export interface SecretScanResult {
   findings: string[];
@@ -23,7 +30,11 @@ export interface SecretScanOptions {
 
 async function listSourceFiles(root: string): Promise<string[]> {
   const files: string[] = [];
-  const excluded = new Set([".git", "node_modules", "dist", ".drun"]);
+  // `_ref` and `_tasks` hold local build scaffolding, `shots` screenshots, `.home` tool caches:
+  // none of them is ever committed, so they are not part of what gets published.
+  const excluded = new Set([
+    ".git", "node_modules", "dist", ".drun", "_ref", "_tasks", "shots", ".home",
+  ]);
 
   async function walk(directory: string): Promise<void> {
     for (const entry of await readdir(directory, { withFileTypes: true })) {
@@ -70,6 +81,13 @@ function findSecretAssignments(text: string): string[] {
       (assignmentPattern.test(line) || quotedMnemonicPattern.test(line))
     );
   }).map((line) => `line ${line}: secret-like key assignment`);
+}
+
+function findLocalPaths(text: string): string[] {
+  return lineNumbers(text, (line) => {
+    const match = line.match(localPathPattern);
+    return match !== null && !harmlessPathOwners.has(match[1]!.toLowerCase());
+  }).map((line) => `line ${line}: local filesystem path`);
 }
 
 function findTrackedEnvironmentFiles(text: string): string[] {
@@ -125,6 +143,13 @@ export async function scanSecrets(
     }
   }
 
+  const trackedFiles =
+    options.gitFiles === undefined ? readGitTrackedFiles() : options.gitFiles;
+  // Untracked working files never reach the public repo, so the personal-path rule only
+  // applies to tracked files. With no Git data (null or empty list) every file is checked.
+  const trackedSet =
+    trackedFiles && trackedFiles.length > 0 ? new Set(trackedFiles) : null;
+
   for (const path of await listSourceFiles(root)) {
     const contents = await readFile(path, "utf8").catch(() => "");
     const relativePath = path.slice(root.length + 1);
@@ -138,10 +163,13 @@ export async function scanSecrets(
         (item) => `${relativePath}:${item}`,
       ),
     );
+    if (trackedSet === null || trackedSet.has(relativePath)) {
+      findings.push(
+        ...findLocalPaths(contents).map((item) => `${relativePath}:${item}`),
+      );
+    }
   }
 
-  const trackedFiles =
-    options.gitFiles === undefined ? readGitTrackedFiles() : options.gitFiles;
   if (trackedFiles === null) {
     notices.push("Git metadata unavailable; tracked .env check skipped.");
   } else {
@@ -157,6 +185,9 @@ export async function scanSecrets(
       ...findSecretAssignments(options.stdinText).map(
         (item) => `history ${item}`,
       ),
+    );
+    findings.push(
+      ...findLocalPaths(options.stdinText).map((item) => `history ${item}`),
     );
     findings.push(
       ...findTrackedEnvironmentFiles(options.stdinText).map(

@@ -6,19 +6,27 @@ The TypeScript code has three modules:
 
 - `sdk/` implements Pharos type `0x53` RLP signing and parsing, contract typed data and calldata, preflight, evidence, and JSON-RPC access. Typed signing supports local accounts, EIP-1193 wallets, and Privy-style sign functions; signatures are recovered against the original typed data before use. Evidence checks canonical transaction data and labels whole-block fee inference explicitly.
 - `relay/` is a built-in Node HTTP service. It activates a session key with one wei, reconciles pending work against chain state, and can publish a pre-signed demo offer manifest.
-- `cli/` verifies evidence, measures sponsored and self-paid cycles, reproduces boundary cases, and scans the worktree for secrets.
+- `cli/` verifies evidence, measures sponsored and self-paid cycles, reproduces boundary cases, and scans the worktree and history for secrets and for personal local filesystem paths.
 
 ## Build and offline tests
 
-Use Node 22 through the project Docker runner:
+Everything runs in Docker with Node 22, so nothing is installed on the host. `npm ci` needs the network once; the build and test steps run fully offline.
 
 ```sh
-docker run --rm -v "$PWD":/work -w /work node:22-bookworm npm run build
-docker run --rm -v "$PWD":/work -w /work node:22-bookworm npm test
-docker run --rm -v "$PWD":/work -w /work node:22-bookworm bash ./forge.sh test
+docker run --rm -v "$PWD":/work -w /work node:22-bookworm npm ci
+docker run --rm --network none -v "$PWD":/work -w /work node:22-bookworm npm run build
+docker run --rm --network none -v "$PWD":/work -w /work node:22-bookworm npm test
+docker run --rm --network none -v "$PWD":/work -w /work node:22-bookworm bash ./forge.sh test
 ```
 
 `npm test` builds strict TypeScript, then runs Node's built-in test runner. The TypeScript suite uses committed public fixtures or local RPC mocks and does not contact Atlantic. `test/DigestVectors.t.sol` writes the Solidity digest vectors to `sdk/test/vectors/contracts.json`; the TypeScript tests compare every Book and Token digest against those vectors.
+
+Re-check the recorded Atlantic evidence against the live chain (read-only, no key needed):
+
+```sh
+docker run --rm -v "$PWD":/work -w /work -e RPC_URL=https://atlantic.dplabs-internal.com \
+  node:22-bookworm npm run cli -- verify --evidence sdk/test/fixtures/atlantic-0x53-txs.json
+```
 
 ## CLI
 
@@ -30,10 +38,10 @@ npm run cli -- measure --cycles 10 --mode both --payer 0x... --dry-run
 npm run cli -- measure --cycles 10 --mode both --payer 0x... --gas-price-cap 2000000000
 npm run cli -- boundary --dry-run
 npm run cli -- boundary --payer 0x... --gas-price-cap 2000000000
-git log -p --all | node dist/cli/index.js check-secrets --stdin
+git log -p --all | docker run --rm -i -v "$PWD":/work -w /work node:22-bookworm node dist/cli/index.js check-secrets --stdin
 ```
 
-Run npm commands through `drun.sh` as in the build examples. `verify` is read-only and checks each evidence transaction and receipt against RPC data, then compares Book/Token runtime bytecode with the local build after masking immutable references. `measure --dry-run` uses deterministic mock gas data. Live measurement creates fresh accounts, estimates the required funder balance before sending, records setup and cycle transactions, and writes JSON plus Markdown under `evidence/`. Sponsored gas quota is reported as `gasLimit × maxFeePerGas`; it is not the final fee. `boundary --dry-run` writes simulated records; a live boundary run sends an approved sponsored app revert and checks that the customer's token balance is unchanged, then records a preflight block without broadcasting it.
+Run the CLI inside the same Docker image as above (`docker run ... node:22-bookworm npm run cli -- ...`). `verify` is read-only and checks each evidence transaction and receipt against RPC data, then compares Book/Token runtime bytecode with the local build after masking immutable references. `measure --dry-run` uses deterministic mock gas data. Live measurement creates fresh accounts, estimates the required funder balance before sending, records setup and cycle transactions, and writes JSON plus Markdown under `evidence/`. Sponsored gas quota is reported as `gasLimit × maxFeePerGas`; it is not the final fee. `boundary --dry-run` writes simulated records; a live boundary run sends an approved sponsored app revert and checks that the customer's token balance is unchanged, then records a preflight block without broadcasting it.
 
 Install the pre-push hook after building with `cp scripts/pre-push .git/hooks/pre-push && chmod +x .git/hooks/pre-push`. It pipes host Git history to `check-secrets --stdin`; that command also scans the worktree. `KEYS_FILE` may point to a worktree file containing known key values; matching values are reported by location only.
 
