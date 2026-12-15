@@ -1,0 +1,170 @@
+.section-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 32px 0 16px;
+}
+.section-title h2 {
+  margin: 0;
+}
+.muted {
+  color: var(--text-muted);
+  font-size: 14px;
+  margin: 4px 0;
+}
+.fine-print {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+.button {
+  min-height: 44px;
+  padding: 9px 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  line-height: 1.25;
+}
+.button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.button-primary {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+.button-primary:hover:not(:disabled) {
+  background: var(--brand-hover);
+}
+.button-secondary {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+.button-ghost {
+  background: transparent;
+  color: var(--text-secondary);
+  padding: 8px 10px;
+}
+.button-danger {
+  background: var(--danger);
+  color: #fff;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 20px;
+  margin: 0 0 16px;
+  min-width: 0;
+}
+.slot-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+  margin-bottom: 8px;
+}
+.slot-meta {
+  min-width: 0;
+}
+.slot-time {
+  font-weight: 700;
+  font-size: 17px;
+}
+.cancel-line {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+.policy-card {
+  margin-top: 24px;
+  background: var(--surface-subtle);
+}
+.policy-card p {
+  margin: 6px 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+.reviews-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.reviews-card p {
+  margin: 0;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+  padding: 2px 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.status-badge {
+  border-color: var(--border-strong);
+}
+.evidence-link {
+  display: inline-block;
+  margin: 0 0 8px;
+}
+.empty-booking {
+  min-height: 180px;
+  background: var(--surface-subtle);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-card);
+  padding: 24px;
+  color: var(--text-secondary);
+}
+.empty-booking p {
+  font-weight: 600;
+  margin: 12px 0 4px;
+}
+.empty-booking span {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+.mock-notice {
+  border-left: 4px solid var(--warning);
+  padding: 10px 12px;
+  background: var(--warning-subtle);
+  font-size: 14px;
+  margin: 0 0 16px;
+}
+.inline-error,
+.empty-state {
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  border-radius: var(--radius-card);
+  padding: 20px;
+  margin-bottom: 16px;
+}
+.inline-error {
+  display: grid;
+  gap: 8px;
+}
+.empty-state ul {
+  padding-left: 22px;
+  color: var(--text-secondary);
+}
+.skeleton-list {
+  display: grid;
+  gap: 8px;
+}
+.skeleton-list div {
+  height: 96px;
+  border-radius: var(--radius-card);
+  background: var(--border);
+  opacity: 0.45;
+}

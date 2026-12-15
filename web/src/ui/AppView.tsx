@@ -1,0 +1,90 @@
+import { Layout } from "./Layout";
+import { AppRoutes } from "../screens/AppRoutes";
+import { StatusRegion } from "../components/StatusRegion";
+import { WalletDialog } from "../components/WalletDialog";
+import { isMockBuild } from "../hooks/useAppController";
+import type { useAppController } from "../hooks/useAppController";
+
+type AppModel = ReturnType<typeof useAppController>;
+
+export function AppView({ model }: { model: AppModel }) {
+  const routeProps = buildRouteProps(model);
+  return (
+    <Layout
+      demoWallet={model.walletState.wallet?.kind === "demo"}
+      exportedKey={model.exportedKey}
+      onExport={() => model.setExportedKey(model.exportDemoWalletKey())}
+    >
+      <main className="layout"><AppRoutes {...routeProps} /></main>
+      <StatusRegion flow={model.booking.flow} />
+      <WalletDialog
+        open={model.dialog.open}
+        onOpenChange={model.dialog.setOpen}
+        opener={model.dialog.opener}
+        accepted={model.dialog.accepted}
+        room={model.booking.selected?.room ?? "this time"}
+        wallets={model.walletState.wallets}
+        onWallet={model.connectWallet}
+        onDemo={model.walletState.chooseDemo}
+      />
+    </Layout>
+  );
+}
+
+function buildRouteProps(model: AppModel) {
+  const { route, walletState, booking, chain, offers } = model;
+  const currentSlot = booking.selected ?? model.currentSlot;
+  return {
+    route,
+    headingRef: model.bindHeading,
+    stateName: model.stateName,
+    copied: model.copied,
+    onCopy: model.copy,
+    manageProps: {
+      headingRef: model.bindHeading,
+      state: chain.state,
+      record: chain.record,
+      latestTimestamp: chain.timestamp,
+      wallet: walletState.wallet,
+      id: route.name === "booking" ? route.id : "",
+      onCopy: model.copy,
+      copied: model.copied,
+      onCancelled: () => void model.cancel(),
+      flow: booking.flow,
+    },
+    confirmProps: {
+      headingRef: model.bindHeading,
+      slot: currentSlot,
+      sessionKeyAddress: walletState.sessionKeyAddress,
+      copied: model.copied,
+      onCopy: model.copy,
+      wallet: walletState.wallet,
+      wallets: walletState.wallets,
+      onWallet: model.connectWallet,
+      onDemo: walletState.chooseDemo,
+      flow: booking.flow,
+      mock: isMockBuild,
+      onRun: () => void booking.run(),
+      onDisconnect: () => {
+        walletState.wallet?.disconnect();
+        walletState.setWallet(null);
+        booking.setFlow({ step: "idle" });
+      },
+      bookingRecord: chain.record,
+    },
+    shopProps: {
+      headingRef: model.bindHeading,
+      slots: offers.slots,
+      loading: offers.loadingOffers,
+      relayError: offers.relayError,
+      onBegin: model.begin,
+      confirmed: model.confirmed,
+      resultSlot: currentSlot,
+      flow: booking.flow,
+      wallet: walletState.wallet,
+      bookingRecord: chain.record,
+      copied: model.copied,
+      onCopy: model.copy,
+    },
+  };
+}

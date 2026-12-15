@@ -1,0 +1,95 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { App } from "./App";
+import { fakeChain } from "../mock/fakeChain";
+import { fakeRelay } from "../mock/fakeRelay";
+afterEach(() => {
+  cleanup();
+  fakeChain.reset();
+  fakeRelay.reset();
+  location.hash = "#/";
+});
+describe("accessible W1 screens", () => {
+  it("shows the booking promise", () => {
+    render(<App />);
+    expect(
+      screen.getByText(/Reserve with a 5 sUSD deposit/),
+    ).toBeInTheDocument();
+  });
+  it("provides a fixed transaction status region", () => {
+    render(<App />);
+    expect(screen.getByRole("status")).toBeInTheDocument();
+  });
+  it("focuses the heading after route navigation", async () => {
+    location.hash = "#/";
+    render(<App />);
+    location.hash = "#/judge";
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { name: "Transaction evidence" }),
+      ).toHaveFocus(),
+    );
+  });
+  it("does not show Booking confirmed without receipt evidence", () => {
+    location.hash = "#/";
+    render(<App />);
+    expect(
+      screen.queryByRole("heading", { name: "Booking confirmed" }),
+    ).not.toBeInTheDocument();
+  });
+  it("shows dev fixture warning on the state page", () => {
+    location.hash = "#/__states/4001";
+    render(<App />);
+    expect(screen.getByText(/Development fixtures only/)).toBeInTheDocument();
+  });
+  it("returns focus to the opener when the wallet dialog closes", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const opener = (
+      await screen.findAllByRole("button", { name: /Reserve, 5 sUSD deposit/ })
+    )[0]!;
+    opener.focus();
+    await user.click(opener);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(opener).toHaveFocus());
+  });
+  it("completes the real booking flow against the in-memory chain", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const reserve = (
+      await screen.findAllByRole("button", { name: /Reserve, 5 sUSD deposit/ })
+    )[0]!;
+    await user.click(reserve);
+    await user.click(screen.getByRole("button", { name: /Try instantly/ }));
+    await user.click(
+      await screen.findByRole("button", { name: "Run booking" }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getAllByRole("heading", {
+          name: "Mock chain booking confirmed",
+        }),
+      ).toHaveLength(2),
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Mock chain booking confirmed",
+    );
+  });
+  it("keeps the selected offer and its signed hash after choosing a wallet", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const reserve = (
+      await screen.findAllByRole("button", { name: /Reserve, 5 sUSD deposit/ })
+    )[0]!;
+    await user.click(reserve);
+    await user.click(screen.getByRole("button", { name: /Try instantly/ }));
+    expect(await screen.findByText(/offerHash/)).toBeInTheDocument();
+    expect(screen.queryByText("Illustrative offer")).not.toBeInTheDocument();
+  });
+  it("does not expose simulated success or unfinished W2 labels", () => {
+    render(<App />);
+    expect(document.body).not.toHaveTextContent(/Simulated|W2/);
+  });
+});

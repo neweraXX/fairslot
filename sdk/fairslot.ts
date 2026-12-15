@@ -14,6 +14,8 @@ import {
   type Permit,
 } from "./typed.js";
 import type { LocalAccount } from "viem";
+import type { TypedSigner } from "./signer.js";
+type Signer = LocalAccount | TypedSigner;
 export const addresses = {
   token: "0xD40c93ebDAad21De7284CDCc7A49fb3Ff4482c1f" as Address,
   book: "0x19f36BcE7eD1837922262F54fcb704EE8aCb826c" as Address,
@@ -85,24 +87,20 @@ export const calldata = {
     encode(bookAbi as Abi, "cancelSelf", [bookingId]),
 };
 export const signatures = {
-  offer: (account: LocalAccount, chainId: number, message: Offer) =>
+  offer: (account: Signer, chainId: number, message: Offer) =>
     signBookTyped(account, addresses.book, chainId, "Offer", message),
-  bookIntent: (account: LocalAccount, chainId: number, message: BookIntent) =>
+  bookIntent: (account: Signer, chainId: number, message: BookIntent) =>
     signBookTyped(account, addresses.book, chainId, "BookIntent", message),
-  customerAction: (
-    account: LocalAccount,
-    chainId: number,
-    message: CustomerAction,
-  ) =>
+  customerAction: (account: Signer, chainId: number, message: CustomerAction) =>
     signBookTyped(account, addresses.book, chainId, "CustomerAction", message),
-  shopCancel: (account: LocalAccount, chainId: number, message: ShopCancel) =>
+  shopCancel: (account: Signer, chainId: number, message: ShopCancel) =>
     signBookTyped(account, addresses.book, chainId, "ShopCancel", message),
-  revokeOffer: (account: LocalAccount, chainId: number, message: RevokeOffer) =>
+  revokeOffer: (account: Signer, chainId: number, message: RevokeOffer) =>
     signBookTyped(account, addresses.book, chainId, "RevokeOffer", message),
-  withdraw: (account: LocalAccount, chainId: number, message: Withdraw) =>
+  withdraw: (account: Signer, chainId: number, message: Withdraw) =>
     signBookTyped(account, addresses.book, chainId, "Withdraw", message),
-  claim: (account: LocalAccount, chainId: number, message: Claim) =>
+  claim: (account: Signer, chainId: number, message: Claim) =>
     signTokenTyped(account, addresses.token, chainId, "Claim", message),
-  permit: (account: LocalAccount, chainId: number, message: Permit) =>
+  permit: (account: Signer, chainId: number, message: Permit) =>
     signTokenTyped(account, addresses.token, chainId, "Permit", message),
 };

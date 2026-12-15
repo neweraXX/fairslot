@@ -1,0 +1,79 @@
+import { useEffect, useRef, useState } from "react";
+import { navigate } from "../router";
+import { createLiveFlowDependencies } from "../lib/flows/live";
+import { exportDemoWalletKey } from "../lib/wallet/demo";
+import { useRoute } from "./useRoute";
+import { useOffers } from "./useOffers";
+import { useWallet } from "./useWallet";
+import { useLatestBlock } from "./useLatestBlock";
+import { useBookingController } from "./useBookingController";
+import { useCancelController } from "./useCancelController";
+import { sampleSlots } from "../ui/sampleSlots";
+import type { Slot } from "../ui/format";
+
+export const isMockBuild = import.meta.env.DEV && import.meta.env.VITE_MOCK === "1";
+
+export function useAppController() {
+  const { route, bindHeading } = useRoute();
+  const offers = useOffers();
+  const [exportedKey, setExportedKey] = useState<string | null>(null);
+  const [copied, setCopied] = useState("");
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const opener = useRef<HTMLElement | null>(null);
+  const accepted = useRef(false);
+  const walletState = useWallet(() => {
+    accepted.current = true;
+    setDialogOpen(false);
+    navigate("reserve");
+  });
+  const chain = useLatestBlock(route, walletState.wallet);
+  const booking = useBookingController(walletState.wallet, async (bookingId) => {
+    const deps = createLiveFlowDependencies(() => walletState.wallet?.signer ?? null);
+    const record = await deps.rpc.readBooking(bookingId);
+    chain.setRecord(record);
+    chain.setState(record.state === 1 ? "FUNDED" : "unknown");
+  });
+  useEffect(() => booking.setFlow({ step: "idle" }), [route]);
+  const cancel = useCancelController(route, walletState.wallet, booking.setFlow, () => {
+    chain.setState("CUSTOMER_CANCELLED");
+  });
+  const copy = async (value: string) => {
+    await navigator.clipboard?.writeText(value);
+    setCopied(value);
+    setTimeout(() => setCopied(""), 2000);
+  };
+  const begin = (slot: Slot) => {
+    opener.current = document.activeElement as HTMLElement | null;
+    accepted.current = false;
+    booking.setSelected(slot);
+    setDialogOpen(true);
+  };
+  const connectWallet = (provider: Parameters<typeof walletState.chooseWallet>[0]) =>
+    void walletState.chooseWallet(provider, booking.setFlow);
+
+  return {
+    route,
+    bindHeading,
+    offers,
+    walletState,
+    chain,
+    booking,
+    cancel,
+    copy,
+    begin,
+    connectWallet,
+    dialog: {
+      open: dialogOpen,
+      setOpen: setDialogOpen,
+      opener,
+      accepted,
+    },
+    copied,
+    exportedKey,
+    setExportedKey,
+    exportDemoWalletKey,
+    stateName: route.name === "states" ? (route.state ?? "4001") : "",
+    currentSlot: booking.selected ?? sampleSlots[0]!,
+    confirmed: booking.flow.step === "confirmed",
+  };
+}
