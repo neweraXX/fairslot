@@ -322,10 +322,11 @@ export async function runLiveBoundary(options: LiveBoundaryOptions) {
     payer: options.payer,
     payerData: "0x",
   });
+  // The decisive, verifiable reason is that the sender was never activated (Atlantic: such an
+  // account cannot be sponsored). Other reasons depend on the payer and are recorded as returned.
   if (
     preflightResult.decision !== "BLOCK" ||
-    !preflightResult.reasons.includes("SenderAccountNotActivated") ||
-    !preflightResult.reasons.includes("GasLimitAboveSponsorCap")
+    !preflightResult.reasons.includes("SenderAccountNotActivated")
   ) {
     throw new Error(
       `BoundaryPreflightDidNotBlock:${preflightResult.reasons.join(",")}`,

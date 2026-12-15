@@ -230,7 +230,8 @@ async function boundaryCommand(args: string[]): Promise<void> {
       }),
     };
   }
-  await writeFile(path, `${JSON.stringify(output, null, 2)}\n`);
+  // The result holds BigInt values (preflight gas and fees); toJsonSafe turns them into strings.
+  await writeFile(path, `${JSON.stringify(toJsonSafe(output), null, 2)}\n`);
   console.log(JSON.stringify(toJsonSafe(output), null, 2));
   console.log(`Boundary evidence: ${path}`);
 }
