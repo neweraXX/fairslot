@@ -3,10 +3,10 @@ import type { FlowState } from "./types";
 export function classifyFlowError(error: unknown): FlowState {
   const message = errorMessage(error);
   const failures: Array<[RegExp, NonNullable<FlowState["reason"]>]> = [
-    [/4001|UserRejected/, "UserRejected"],
-    [/4100|Unauthorized/, "Unauthorized"],
-    [/4902|ChainNotAdded/, "ChainNotAdded"],
-    [/429|503|RelayBusy/, "RelayBusy"],
+    [/\b4001\b|UserRejected/, "UserRejected"],
+    [/\b4100\b|Unauthorized/, "Unauthorized"],
+    [/\b4902\b|ChainNotAdded/, "ChainNotAdded"],
+    [/\b(?:429|503)\b|RelayBusy/, "RelayBusy"],
     [/PreflightBlocked/, "PreflightBlocked"],
     [/SPONSOR_DECLINED/, "SPONSOR_DECLINED"],
     [/APPROVED_APP_REVERT/, "APPROVED_APP_REVERT"],

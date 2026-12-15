@@ -6,24 +6,27 @@ import type {
 } from "./types";
 import { ensureSessionKey } from "./session";
 import { config } from "../../config";
+import { classifyFlowError } from "./errors";
 
 function emit(listener: StepListener, state: FlowState): FlowState {
   listener(state);
   return state;
 }
 
-function failure(error: unknown): FlowState {
-  const message = error instanceof Error ? error.message : "UNKNOWN";
-  if (/4001|UserRejected/.test(message))
-    return { step: "failed", reason: "UserRejected" };
-  if (/4100|Unauthorized/.test(message))
-    return { step: "failed", reason: "Unauthorized" };
-  if (/4902|ChainNotAdded/.test(message))
-    return { step: "failed", reason: "ChainNotAdded" };
-  if (/429|503/.test(message)) return { step: "failed", reason: "RelayBusy" };
-  if (/TIMEOUT|ReceiptTimeout/.test(message))
-    return { step: "failed", reason: "TIMEOUT" };
-  return { step: "failed", reason: "UNKNOWN", message };
+async function prepareCancellation(deps: FlowDependencies, input: CancelInput, onStep: StepListener) {
+  emit(onStep, { step: "verifyingOffer" });
+  const head = await deps.rpc.latestBlock();
+  const record = await deps.rpc.readBooking(input.bookingId);
+  if (record.state !== 1) throw new Error("BookingNotFunded");
+  if (record.owner.toLowerCase() !== input.owner.address.toLowerCase()) throw new Error("WrongBookingOwner");
+  if (deps.accountAddress().toLowerCase() !== input.owner.address.toLowerCase()) throw new Error("AccountChanged");
+  if (head.timestamp >= record.cancelBy) throw new Error("CancellationDeadlinePassed");
+  await ensureSessionKey(deps, input.sessionKey);
+  const before = await deps.rpc.tokenBalanceAt(input.owner.address, head.number);
+  const nonce = await deps.rpc.bookNonce(input.owner.address);
+  const signature = await deps.rpc.prepareCancel(input, nonce);
+  await deps.rpc.preflightCancel(input, signature);
+  return { record, before, signature };
 }
 
 export async function runCancel(
@@ -32,29 +35,7 @@ export async function runCancel(
   onStep: StepListener,
 ): Promise<FlowState> {
   try {
-    emit(onStep, { step: "verifyingOffer" });
-    const head = await deps.rpc.latestBlock();
-    const record = await deps.rpc.readBooking(input.bookingId);
-    if (record.state !== 1) throw new Error("BookingNotFunded");
-    if (record.owner.toLowerCase() !== input.owner.address.toLowerCase()) {
-      throw new Error("WrongBookingOwner");
-    }
-    if (
-      deps.accountAddress().toLowerCase() !== input.owner.address.toLowerCase()
-    ) {
-      throw new Error("AccountChanged");
-    }
-    if (head.timestamp >= record.cancelBy)
-      throw new Error("CancellationDeadlinePassed");
-    await ensureSessionKey(deps, input.sessionKey);
-
-    const before = await deps.rpc.tokenBalanceAt(
-      input.owner.address,
-      head.number,
-    );
-    const nonce = await deps.rpc.bookNonce(input.owner.address);
-    const signature = await deps.rpc.prepareCancel(input, nonce);
-    await deps.rpc.preflightCancel(input, signature);
+    const { record, before, signature } = await prepareCancellation(deps, input, onStep);
     const hash = await deps.rpc.sendCancel(input, signature);
     emit(onStep, { step: "confirming", hash });
     const receipt = await deps.rpc.receipt(hash);
@@ -101,6 +82,6 @@ export async function runCancel(
       evidence,
     });
   } catch (error) {
-    return emit(onStep, failure(error));
+    return emit(onStep, classifyFlowError(error));
   }
 }

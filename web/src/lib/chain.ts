@@ -12,7 +12,7 @@ const fakeFetch = mockModule?.fakeChain.fetch.bind(mockModule.fakeChain);
 
 export const rpc = fakeFetch
   ? new JsonRpcClient(config.rpcUrl, 10_000, 2, fakeFetch)
-  : new JsonRpcClient(config.rpcUrl);
+  : new JsonRpcClient(config.rpcUrl, 10_000, 2, (...args) => fetch(...args));
 export const publicClient = createPublicClient({
   transport: custom({
     request: ({ method, params }) => rpc.call(method, params ?? []),

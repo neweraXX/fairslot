@@ -17,6 +17,9 @@ export const config = {
     : env.DEV && env.VITE_MOCK === "1"
       ? "0x7e5f4552091a69125d5dfcb7b8c2659029395bdf"
       : "0x000000000000000000000000000000000000dEaD") as Address,
+  statsShopAddress: (env.VITE_SHOP_ADDRESS && isAddress(env.VITE_SHOP_ADDRESS)
+    ? env.VITE_SHOP_ADDRESS
+    : "0x39C0e1BAF36E4d36c3f4c48C066622754c350a66") as Address,
   resources: ["room-1", "room-2", "room-3", "room-4"],
   deposit: 5_000_000n,
   feeBps: 300,

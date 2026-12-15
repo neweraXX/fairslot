@@ -4,6 +4,7 @@ import { ConfirmBooking } from "./ConfirmBooking";
 import { JudgeView } from "./JudgeView";
 import { ManageBookingPage } from "./ManageBookingPage";
 import { StatesPage } from "./StatesPage";
+import { ShopStatistics } from "./ShopStatistics";
 import type { Route } from "../router";
 
 export interface AppRoutesProps {
@@ -31,16 +32,4 @@ export function AppRoutes(props: AppRoutesProps) {
     return <ConfirmBooking {...props.confirmProps} />;
   }
   return <Shop {...props.shopProps} />;
-}
-
-function ShopStatistics({
-  headingRef,
-}: {
-  headingRef: (node: HTMLHeadingElement | null) => void;
-}) {
-  return (
-    <section className="full-column">
-      <h1 ref={headingRef} tabIndex={-1}>Shop statistics</h1>
-    </section>
-  );
 }
