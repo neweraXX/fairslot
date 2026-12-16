@@ -1,0 +1,115 @@
+# FairSlot: submission proof (Pharos "Build Gasless", Track 3)
+
+FairSlot is a booking-deposit app where the customer needs **0 PROS**: the customer signs EIP-712 messages with their own wallet, a browser session key sends a native type `0x53` sponsored transaction, and the sponsor pays the network fee. Deposits are pulled with ERC-2612 permit and refunds always return to the customer's wallet.
+
+Everything below is taken from files in this repository; each number has a source. Nothing here needs a private key to re-check.
+
+## 1. Links and addresses
+
+| What | Value |
+|---|---|
+| Public demo (static web) | https://neweraxx.github.io/fairslot/ (no wallet needed: "Try instantly" creates a test wallet; Judge view at `#/judge`) |
+| Relay (activation + signed offers) | https://fairslot-relay.onrender.com (`/healthz`, `/offers`) |
+| Repository | https://github.com/neweraXX/fairslot |
+| Chain | Pharos Atlantic testnet, chain ID 688689 |
+| FairSlotBook | `0x19f36BcE7eD1837922262F54fcb704EE8aCb826c` (source verified on pharosscan) |
+| FairSlotToken (demo stablecoin, permit + one-time claim) | `0xD40c93ebDAad21De7284CDCc7A49fb3Ff4482c1f` |
+| Sponsor used by the app | TargetedSponsor `0x78e4F60a08118F57b63f063bAC296cC38a4adA66` (Book and Token allowlisted, checked on-chain at block 34393777) |
+| Boundary sponsor (A/B/C accounts) | ChallengeSponsor `0xfa219F1493D5ee63cEbC266327E40F0A299D431B` |
+
+No private keys are in the repository (`npm run cli -- check-secrets` scans the tree and the git history).
+
+## 2. Starting snapshot (cohort accounts, before any boundary run)
+
+From `sdk/test/fixtures/challenge-01-isolation.json` (`quotaStart`):
+
+| Account | Address | Challenge quota at start |
+|---|---|---|
+| A | `0x690925c8944A3602a8fA2aba30850D1f69b15170` | 0.02 PROS (20000000000000000 wei) |
+| B | `0x2BcD81E5D8aA82565d0D075F0843Fc4632754024` | 0.01 PROS (10000000000000000 wei) |
+| C | `0x5C9F44ec391F3e9Ae187C6e1bc58584F10E4dD4d` | 0 |
+
+## 3. Boundary cases with on-chain receipts
+
+All hashes below are type `0x53` unless noted and can be re-read with the `verify` command (section 7).
+
+**Boundary 1: identity and call isolation (ChallengeSponsor).** Source: `sdk/test/fixtures/challenge-01-isolation.json`.
+
+| Case | Tx | Block | Receipt | Quota before to after |
+|---|---|---|---|---|
+| C (quota 0) tries to spend A's budget through `payerData` | `0xbb5faf8dbc0dcad2739114688316cf0dc419cb5e21f2ff496fe0c3a4f32d1640` | 34293973 | status 0 (rejected, preview `InsufficientBudget`) | C: 0 to 0 |
+| A calls with `value != 0` | `0x2e01069f087da2a01e49ac867954bef20ee614f574cd5e3a50c8d11f01fdbb7b` | 34293979 | status 0 (preview `NonZeroValue`) | A: 0.02 to 0.02 PROS |
+| **B control (the required successful B transaction)** | `0x257a477984d207e369d2c75cab0ac60217a45242d5b33cfddd867f4be6270deb` | 34293985 | status 1, sponsor log `CHALLENGE_QUOTA_RESERVED` | B: 0.01 to 0.00946523 PROS |
+
+**Boundary 2: fee and quota attribution (ChallengeSponsor).** Source: `sdk/test/fixtures/challenge-02-ledger-forensics.json`.
+
+| Case | Tx | Block | Receipt | Quota effect |
+|---|---|---|---|---|
+| A, approved by the sponsor, then the app call reverts | `0x406e6c1a00e4ea8e2759f3e9221fd9d90cab3f7ec0811323a59097cc5d1208df` | 34293994 | status 0 | A: 0.02 to 0.0185 PROS (quota reservation was taken although the call reverted) |
+| A calls `willPay` directly (not a sponsored transaction), type `0x2` | `0xa0232aba04778d2080d977ea6f8af37809f9326de71680510c1f7a9c64723b3c` | 34293999 | status 1 | A: unchanged 0.0185 |
+| B quota after A's steps | n/a (quota reading) | 34293995 to 34293999 | n/a | B stays 0.00946523 (`bQuotaAfterA` in the fixture): A's activity did not change B |
+| B control again | `0x257a477984d2…0deb` (same as above) | 34293985 | status 1 | B 0.01 to 0.00946523 |
+
+**Boundary 3: FairSlot's own contracts under TargetedSponsor** (live run 15 Dec 2026, `evidence/boundary-2026-12-15T12-43-47-657Z.json`):
+
+| Case | Tx | Block | Result |
+|---|---|---|---|
+| Fresh customer account activated (1 wei) | `0xf0312b455ada62614e054eb0d3b70d3676fad1167e570521a7b1fd62dcc9f4fe` | 34704172 | status 1 |
+| Demo token claim (sponsored) | `0xae0e7ba16e21792907b252bc993b7d647491da35b28116d94d71a68f4144532b` | 34704176 | status 1, payer = TargetedSponsor |
+| Approved app revert: the sponsor approves, the app call reverts | `0x9cac356912ac129de36c835851dcc929da59e5e61cce54c7b6d7876c68337c79` | 34704180 | status 0, classified `APPROVED_APP_REVERT`; customer sUSD 50 to 50, customer PROS 0 to 0 |
+| Sender that was never activated | not broadcast (preflight decision `BLOCK`, reason `SenderAccountNotActivated`) | n/a | input, decision and reasons are stored in the evidence file |
+
+## 4. Fee attribution: reservation versus what was actually paid
+
+- A sponsored transaction reserves `gasLimit x maxFeePerGas` of the sponsor's budget up front. The reserved amount is **not** the fee paid. In the warm measurement below the median reservation was 0.00130 PROS against a median real fee of 0.000397 PROS (about 3.3x).
+- The tx field `payer` only names the **designated** sponsor. It does not prove who paid.
+- The public Atlantic RPC has no trace (`debug_traceTransaction` and `trace_transaction` are not available), so internal value flows cannot be proven. `sdk/classify.ts` therefore reports three confidence levels for fee attribution: `SPONSOR_RESERVED` (the sponsor's own quota reading dropped by exactly the reservation), `INFERRED_FROM_BALANCE` (whole-block balance of the sender changed, sender nonce advanced by one, no other transaction in the block targets the sender; labelled as an inference), and `UNKNOWN`. The level states confidence, not who paid.
+- Who paid is decided by numbers: for a reverted `0x53` transaction with a payer, if the sender (session key K) was debited exactly `gasUsed x effectiveGasPrice` it is `SPONSOR_DECLINED`; if the sender delta is 0 it is `APPROVED_APP_REVERT`; anything else is `UNKNOWN`.
+- The customer's promise ("0 PROS") rests on the customer wallet O, not on K: O's PROS balance at block N-1 and N, and O's transaction count, are read from the chain (section 5).
+
+## 5. End-to-end from the public web app
+
+Source: `evidence/e2e-web-2026-12-16.md` (public site, demo wallet O `0x26816C04cA8c632a6D449306dc7D991615402DEB`).
+
+| Step | Tx | Block | Result |
+|---|---|---|---|
+| Book (5 sUSD held) | `0x3dd079190ede914ce141ef87745e5028a72955e5465ec3bb516d201d5d0c3485` | 34753366 | status 1, payer TargetedSponsor, event `Booked` matched |
+| Cancel and refund | `0x78512cd6cc6adb7578b4fe2de1b09febb0588a06e3e62f49b8247e405c8c4a85` | 34753413 | status 1, `CustomerCancelled` verified |
+
+Re-read independently after the run: O native balance 0 PROS and O transaction count 0. O sUSD went 50 to 45 to 50.
+
+## 6. Measurements (same contracts, same deposit, self-pay baseline)
+
+| Run | Customer PROS per cycle | System fee, median per cycle | Source |
+|---|---|---|---|
+| Cold, FaucetSponsor, N=10 each (10 Dec) | 0 (self-pay baseline: 0.000486) | 0.000612 (self-pay: 0.000507), **+21%** | `evidence/measure-2026-12-10T09-03-54-703Z.md` |
+| Warm, TargetedSponsor, N=10 each, 0 failures (16 Dec) | 0 (self-pay baseline: 0.000356) | 0.000397 (self-pay: 0.000356), **+11.5%** | `evidence/measure-2026-12-16T06-25-44-945Z.md`, notes in `evidence/NOTES-measure-2026-12-16.md` |
+
+Gasless costs the **system** more in total; the benefit is that the customer needs no PROS. The warm run reuses one customer wallet (a returning customer, not 10 independent users). The first warm run (`measure-2026-12-16T04-09-31-142Z`) is kept: its self-pay wallet was underfunded because of a bug in the measurement tool (since fixed), so only its sponsored half is valid.
+
+## 7. Reproduce
+
+Everything runs in Docker; nothing is installed on the host.
+
+```sh
+git clone https://github.com/neweraXX/fairslot && cd fairslot
+docker run --rm -v "$PWD":/work -w /work node:22-bookworm npm ci
+docker run --rm -v "$PWD":/work -w /work node:22-bookworm npm run build
+docker run --rm --network none -v "$PWD":/work -w /work node:22-bookworm npm test
+docker run --rm -v "$PWD":/work -w /work -e RPC_URL=https://atlantic.dplabs-internal.com \
+  node:22-bookworm npm run cli -- verify --evidence sdk/test/fixtures/atlantic-0x53-txs.json
+```
+
+Expected: `# pass` for every test and `Checked 7 evidence records; 0 failed.` The Foundry suite (63 tests) runs with `docker run --rm --network none -v "$PWD":/work -w /work node:22-bookworm bash ./forge.sh test`. The boundary and measurement commands (`boundary`, `measure`) need an RPC and a funded test key and are documented in the README.
+
+## 8. Known limits (stated plainly)
+
+- The app uses the shared TargetedSponsor; it does not ship its own sponsor policy contract. TargetedSponsor has no per-sender quota, so abuse limits live in the app and the relay (daily budget, rate limits), not in the sponsor.
+- Fee attribution is limited by the public RPC (no trace); see section 4.
+- The 1.3 mPROS reservation per cycle is about 3.3x the real fee.
+- The demo wallet keeps its key in the browser's local storage and is for testnet only.
+- Rating UI and Privy email login are not part of the live demo yet.
+
+## 9. License and merge
+
+The code is MIT licensed. The authors agree that the code may be merged into PharosNetwork/examples.
