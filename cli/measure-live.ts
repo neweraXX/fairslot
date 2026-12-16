@@ -33,6 +33,12 @@ const deposit = 5_000_000n;
 // Measured self cycle (run 1): fees ~0.000486 PROS; largest single reservation (bookSelf limit x 2 gwei) ~0.00072.
 // 0.0015 PROS covers both with margin at maxFee 2 gwei. Leftover stays with the throwaway customer wallet.
 const selfFundingWei = 1_500_000_000_000_000n;
+// A warm self-pay wallet is funded ONCE and must cover every cycle. A transaction is only accepted when
+// the balance covers gasLimit x maxFee (not the realised fee), so keep a margin of 0.0009 PROS on top of
+// ~0.00045 PROS per cycle (realised self-pay cost is ~0.00036 PROS per cycle).
+function warmSelfFundingWei(cycles: number): bigint {
+  return BigInt(cycles) * 450_000_000_000_000n + 900_000_000_000_000n;
+}
 const defaultGasPriceCap = 10_000_000_000n;
 const slotLengthSeconds = 1_800n;
 const tokenNonceSelector = "0x7ecebe00";
@@ -259,6 +265,7 @@ async function fundCustomer(
   wallets: BranchWallets,
   cycle: number,
   phase: "setup" | "cycle",
+  amountWei: bigint = selfFundingWei,
 ): Promise<boolean> {
   try {
     const result = await sendSelfTransaction(
@@ -266,7 +273,7 @@ async function fundCustomer(
       context.funder,
       wallets.owner.address,
       "0x",
-      selfFundingWei,
+      amountWei,
     );
     appendSuccessfulTransaction(
       context,
@@ -592,6 +599,7 @@ async function bookAndCancel(
 async function prepareWarmWallets(
   context: LiveContext,
   branch: MeasureBranch,
+  cycles: number,
 ): Promise<BranchWallets> {
   const wallets = {
     owner: newAccount(),
@@ -602,7 +610,7 @@ async function prepareWarmWallets(
     if (!(await activateExecutor(context, wallets, 0, "setup"))) {
       throw new Error("WarmExecutorActivationFailed");
     }
-  } else if (!(await fundCustomer(context, wallets, 0, "setup"))) {
+  } else if (!(await fundCustomer(context, wallets, 0, "setup", warmSelfFundingWei(cycles)))) {
     throw new Error("WarmCustomerFundingFailed");
   }
   if (!(await claimTokens(context, wallets, branch, 0, "setup"))) {
@@ -684,7 +692,9 @@ async function estimateFunderRequirement(
         : options.cycles;
   const gasReserve =
     BigInt(sponsoredActivations + numberOfO) * 21_000n * context.gasPriceCap;
-  const fundingReserve = BigInt(numberOfO) * selfFundingWei;
+  const fundingReserve = options.warmth === "warm"
+    ? BigInt(numberOfO) * warmSelfFundingWei(options.cycles)
+    : BigInt(numberOfO) * selfFundingWei;
   const requiredWei =
     gasReserve + fundingReserve + BigInt(sponsoredActivations);
   const balanceWei = BigInt(
@@ -734,7 +744,7 @@ export async function runLiveMeasurement(
   for (const branch of branchChoices(options.mode)) {
     const warmWallets =
       options.warmth === "warm"
-        ? await prepareWarmWallets(context, branch)
+        ? await prepareWarmWallets(context, branch, options.cycles)
         : null;
 
     for (let index = 1; index <= options.cycles; index += 1) {
