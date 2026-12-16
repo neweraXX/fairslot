@@ -45,7 +45,7 @@ describe("Judge view", () => {
   });
   it("labels recorded data before a chain read", async () => {
     renderView();
-    expect(await screen.findAllByText("not re-read")).toHaveLength(11);
+    expect(await screen.findAllByText("not re-read")).toHaveLength(manifest.attempts.length + manifest.boundary.length + 2);
   });
   it("shows both real receipt hashes", async () => {
     renderView();
@@ -63,7 +63,7 @@ describe("Judge view", () => {
   it("shows a current VALID result after a re-read", async () => {
     renderView();
     await userEvent.click(await screen.findByRole("button", { name: "Re-read from chain" }));
-    expect(await screen.findAllByText("VALID")).toHaveLength(11);
+    expect(await screen.findAllByText("VALID")).toHaveLength(manifest.attempts.length + manifest.boundary.length + 2);
   });
   it("keeps the evidence command and source available", () => {
     renderView();
@@ -74,8 +74,8 @@ describe("Judge view", () => {
     renderView();
     expect(screen.getByRole("img", { name: /How a sponsored booking/ })).toBeInTheDocument();
   });
-  it("states when unbroadcast details were not recorded", async () => {
+  it("states how many unbroadcast preflight attempts are recorded", async () => {
     renderView();
-    expect(await screen.findByText(/Unbroadcast preflight attempts: not recorded/)).toBeInTheDocument();
+    expect(await screen.findByText(/Unbroadcast preflight attempts: 1 recorded/)).toBeInTheDocument();
   });
 });

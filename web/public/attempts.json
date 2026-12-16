@@ -1,11 +1,13 @@
 {
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-16",
   "chainId": 688689,
   "book": "0x19f36BcE7eD1837922262F54fcb704EE8aCb826c",
   "token": "0xD40c93ebDAad21De7284CDCc7A49fb3Ff4482c1f",
   "bookCodeHash": "0x5874fd8ce0eb318244da2b9097dfaa65d1e4d821e0ec83f5a9026f3052d79083",
   "tokenCodeHash": "0x9776b6b50a9f524d97ea6cc7da0a14d00ea0d68669717794cebf10b851a6eb07",
   "codeHashSource": "evidence/measure-2026-12-10T09-03-54-703Z.json",
-  "recordedAt": "2026-12-10",
+  "recordedAt": "2026-12-16",
   "scope": "Recorded fixture; live status requires a fresh chain read",
   "attempts": [
     {
@@ -208,7 +210,128 @@
       "rawSource": "sdk/test/fixtures/atlantic-0x53-txs.json"
     }
   ],
+  "liveAttempts": [
+    {
+      "id": "e2e-web-book",
+      "action": "book",
+      "hash": "0x3dd079190ede914ce141ef87745e5028a72955e5465ec3bb516d201d5d0c3485",
+      "blockNumber": 34753366,
+      "blockHash": "0x9746a6268a46450daad5bb7b11977326e18a1b040db1c02a8144f0bae617424c",
+      "expectedStatus": 1,
+      "expectedEventTopic": "0xdcaf58badabbe6668e772541ee0c4647bc225264c09fcab0efcfd611408f7732",
+      "bookingId": "0xf355068535774e3889b7d1de1fc6fc98891e8c368a2234aeba40d1968ae0e533",
+      "expectedEventDataHash": "0xddf1544a99090d9f3cbc0d42ddf55f90d7b39067e9618fdde3ccf46ce0200a13",
+      "expectedEventTopics": [
+        "0xdcaf58badabbe6668e772541ee0c4647bc225264c09fcab0efcfd611408f7732",
+        "0xf355068535774e3889b7d1de1fc6fc98891e8c368a2234aeba40d1968ae0e533",
+        "0x00000000000000000000000026816c04ca8c632a6d449306dc7d991615402deb",
+        "0x0000000000000000000000004b507ce03021a1cc92d3bf1ca2fd537a8c60aa9b"
+      ],
+      "expectedTransferTopic": "0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925",
+      "expectedTransferDataHash": "0x6bd9a4086d8bebf03734565e5e8e0014bba8d53f5edd9781877aa93a480c992d",
+      "expectedTransferTopics": [
+        "0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925",
+        "0x00000000000000000000000026816c04ca8c632a6d449306dc7d991615402deb",
+        "0x00000000000000000000000019f36bce7ed1837922262f54fcb704ee8acb826c"
+      ],
+      "owner": "0x26816C04cA8c632a6D449306dc7D991615402DEB",
+      "sender": "0xb0a96f3b9982cc5b0db1b59c157cabe8988d0b48",
+      "payer": "0x78e4f60a08118f57b63f063bac296cc38a4ada66",
+      "ownerProsBefore": "0",
+      "ownerProsAfter": "0",
+      "input": "0x8ea1a89f",
+      "source": "sdk/test/fixtures/e2e-web-2026-12-16.json",
+      "rawSource": "sdk/test/fixtures/e2e-web-2026-12-16.json"
+    },
+    {
+      "id": "e2e-web-cancel",
+      "action": "cancel",
+      "hash": "0x78512cd6cc6adb7578b4fe2de1b09febb0588a06e3e62f49b8247e405c8c4a85",
+      "blockNumber": 34753413,
+      "blockHash": "0xe7c437adf9ff062fe7960011aadc490f65a4fbe7c1bacb627492fcb7d47795ca",
+      "expectedStatus": 1,
+      "expectedEventTopic": "0x9d07a0afb502345ed3081713e9541c70b73b5b6a522a41719f6a40f84e92504d",
+      "bookingId": "0xf355068535774e3889b7d1de1fc6fc98891e8c368a2234aeba40d1968ae0e533",
+      "expectedEventDataHash": "0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470",
+      "expectedEventTopics": [
+        "0x9d07a0afb502345ed3081713e9541c70b73b5b6a522a41719f6a40f84e92504d",
+        "0xf355068535774e3889b7d1de1fc6fc98891e8c368a2234aeba40d1968ae0e533",
+        "0x00000000000000000000000026816c04ca8c632a6d449306dc7d991615402deb"
+      ],
+      "expectedTransferTopic": "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+      "expectedTransferDataHash": "0x6bd9a4086d8bebf03734565e5e8e0014bba8d53f5edd9781877aa93a480c992d",
+      "expectedTransferTopics": [
+        "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+        "0x00000000000000000000000019f36bce7ed1837922262f54fcb704ee8acb826c",
+        "0x00000000000000000000000026816c04ca8c632a6d449306dc7d991615402deb"
+      ],
+      "owner": "0x26816C04cA8c632a6D449306dc7D991615402DEB",
+      "sender": "0xb0a96f3b9982cc5b0db1b59c157cabe8988d0b48",
+      "payer": "0x78e4f60a08118f57b63f063bac296cc38a4ada66",
+      "ownerProsBefore": "0",
+      "ownerProsAfter": "0",
+      "input": "0x48698ebf",
+      "source": "sdk/test/fixtures/e2e-web-2026-12-16.json",
+      "rawSource": "sdk/test/fixtures/e2e-web-2026-12-16.json"
+    }
+  ],
+  "measurements": [
+    {
+      "scenario": "cold",
+      "date": "2026-12-10",
+      "sponsor": "FaucetSponsor",
+      "n": 10,
+      "failures": 0,
+      "customerProsWei": "0",
+      "selfPayCustomerProsWei": "485968000000000",
+      "systemFeeMedianWei": "611793000000001",
+      "selfPaySystemFeeMedianWei": "506968000000000",
+      "reservationMedianWei": "1944866000000000",
+      "sourceFile": "evidence/measure-2026-12-10T09-03-54-703Z.json"
+    },
+    {
+      "scenario": "warm",
+      "date": "2026-12-16",
+      "sponsor": "TargetedSponsor",
+      "n": 10,
+      "failures": 0,
+      "customerProsWei": "0",
+      "selfPayCustomerProsWei": "356158000000000",
+      "systemFeeMedianWei": "397097000000000",
+      "selfPaySystemFeeMedianWei": "356158000000000",
+      "reservationMedianWei": "1297810000000000",
+      "sourceFile": "evidence/measure-2026-12-16T06-25-44-945Z.json"
+    }
+  ],
   "boundary": [
+    {
+      "id": "challenge-01-c-spoof",
+      "action": "C spoofs payerData",
+      "hash": "0xbb5faf8dbc0dcad2739114688316cf0dc419cb5e21f2ff496fe0c3a4f32d1640",
+      "blockNumber": 34293973,
+      "expectedStatus": 0,
+      "sender": "0x5C9F44ec391F3e9Ae187C6e1bc58584F10E4dD4d",
+      "payer": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+      "type": "0x53",
+      "inputSelector": "0xa444f5e9",
+      "inputScope": "selector only; full input in source",
+      "decision": "InsufficientBudget",
+      "source": "sdk/test/fixtures/challenge-01-isolation.json"
+    },
+    {
+      "id": "challenge-01-a-tamper",
+      "action": "A sends non-zero value",
+      "hash": "0x2e01069f087da2a01e49ac867954bef20ee614f574cd5e3a50c8d11f01fdbb7b",
+      "blockNumber": 34293979,
+      "expectedStatus": 0,
+      "sender": "0x690925c8944A3602a8fA2aba30850D1f69b15170",
+      "payer": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+      "type": "0x53",
+      "inputSelector": "0xa444f5e9",
+      "inputScope": "selector only; full input in source",
+      "decision": "NonZeroValue",
+      "source": "sdk/test/fixtures/challenge-01-isolation.json"
+    },
     {
       "id": "challenge-02-app-revert",
       "action": "approved app revert",
@@ -238,6 +361,15 @@
       "source": "sdk/test/fixtures/b-control.json"
     }
   ],
-  "unbroadcast": [],
-  "unbroadcastEvidence": "not recorded"
+  "unbroadcast": [
+    {
+      "id": "preflight-unactivated-sender",
+      "action": "preflight (not broadcast)",
+      "input": "from 0x5Ab0E79D30a3870CafF61220A742062560177159, to 0xF3D3789FeEcA7c1621Cfd5dC44e33532b9F5CBc8, data 0x, value 0",
+      "block": "read at run time, 2026-12-15T12:43Z",
+      "decision": "BLOCK: SenderAccountNotActivated, AppCallOrEstimateFailed, SponsorWillPayFalse",
+      "broadcast": "not broadcast"
+    }
+  ],
+  "unbroadcastEvidence": "1 recorded (evidence/boundary-2026-12-15T12-43-47-657Z.json)"
 }

@@ -27,13 +27,31 @@ export interface Attempt {
   rawSource: string;
 }
 
+export interface MeasurementSummary {
+  scenario: "cold" | "warm";
+  date: string;
+  sponsor: string;
+  n: number;
+  failures: number;
+  customerProsWei: string;
+  selfPayCustomerProsWei: string;
+  systemFeeMedianWei: string;
+  selfPaySystemFeeMedianWei: string;
+  reservationMedianWei: string;
+  sourceFile: string;
+}
+
 export interface AttemptsManifest {
+  schemaVersion: number;
+  generatedAt: string;
   chainId: number;
   book: Address;
   token: Address;
   bookCodeHash: Hex;
   tokenCodeHash: Hex;
   attempts: Attempt[];
+  liveAttempts: Attempt[];
+  measurements: MeasurementSummary[];
   boundary: BoundaryAttempt[];
   unbroadcast: Array<{
     id: string;
