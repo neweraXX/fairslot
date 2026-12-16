@@ -1,6 +1,12 @@
 import { Card } from "../components/ui";
 import { susd, type ShopStats } from "../lib/shopStats";
 
+function cancellationRate(stats: ShopStats | null): string {
+  if (!stats || stats.bookings === 0) return "unknown";
+  const percent = ((stats.customerCancellations / stats.bookings) * 100).toFixed(1);
+  return `${percent}% (${stats.customerCancellations}/${stats.bookings})`;
+}
+
 export function StatsCards({ stats }: { stats: ShopStats | null }) {
   return <>
     <Card>
@@ -20,17 +26,19 @@ export function StatsCards({ stats }: { stats: ShopStats | null }) {
     <Card>
       <h2>Booking activity</h2>
       <p>Bookings: {stats?.bookings ?? "unknown"}</p>
-      <p>Cancellation rate: {stats && stats.bookings ?
-        `${((stats.cancellations / stats.bookings) * 100).toFixed(1)}% (${stats.cancellations}/${stats.bookings})`
-        : "unknown"}</p>
+      <p>Cancellation rate: {cancellationRate(stats)}</p>
+      <p>Cancelled by the shop: {stats ? stats.shopCancellations : "unknown"}</p>
+      <p>Reviews after a shop cancellation: {stats ? stats.reviewsAfterShopCancellation : "unknown"}</p>
     </Card>
     <Card>
       <h2>Deposits and withdrawals</h2>
       <dl className="money-grid">
         <div><dt>Currently held</dt><dd>{stats ? susd(stats.held) : "unknown"}</dd></div>
         <div><dt>Refunded</dt><dd>{stats ? susd(stats.refunded) : "unknown"}</dd></div>
-        <div><dt>Settled</dt><dd>{stats ? susd(stats.settled) : "unknown"}</dd></div>
-        <div><dt>Withdrawn</dt><dd>{stats ? susd(stats.withdrawn) : "unknown"}</dd></div>
+        <div><dt>Settled to the shop</dt><dd>{stats ? susd(stats.settledToShop) : "unknown"}</dd></div>
+        <div><dt>Platform fees</dt><dd>{stats ? susd(stats.platformFees) : "unknown"}</dd></div>
+        <div><dt>Withdrawn by the shop</dt><dd>{stats ? susd(stats.withdrawn) : "unknown"}</dd></div>
+        <div><dt>Fees withdrawn by the treasury</dt><dd>{stats ? susd(stats.feesWithdrawn) : "unknown"}</dd></div>
       </dl>
     </Card>
   </>;
