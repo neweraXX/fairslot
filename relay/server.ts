@@ -7,6 +7,7 @@ import { RelayEngine, type LedgerRow, type RelayAdapter } from "./engine.js";
 import { createRelayHttpServer } from "./http.js";
 import { DEMO_OFFER_POLICY } from "../sdk/offer-policy.js";
 import { OfferService } from "./offers.js";
+import { parsePrivateKey } from "./env.js";
 
 function requiredEnvironment(name: string): string {
   const value = process.env[name];
@@ -29,7 +30,7 @@ function commaSeparatedSet(
 }
 
 const rpcUrl = requiredEnvironment("RPC_URL");
-const relayPrivateKey = requiredEnvironment("RELAY_PRIVATE_KEY") as Hex;
+const relayPrivateKey = parsePrivateKey("RELAY_PRIVATE_KEY", process.env.RELAY_PRIVATE_KEY);
 const chainId = Number(process.env.CHAIN_ID ?? "688689");
 const port = Number(process.env.PORT ?? "8080");
 const relayGasPriceCap = BigInt(process.env.RELAY_GAS_PRICE_CAP_WEI ?? "10000000000");
@@ -154,7 +155,7 @@ const engine = new RelayEngine(
 const offersEnabled = process.env.RELAY_OFFERS_ENABLED === "true";
 const offerService = offersEnabled ? new OfferService({
   enabled: true,
-  privateKey: requiredEnvironment("SHOP_DEMO_PRIVATE_KEY") as Hex,
+  privateKey: parsePrivateKey("SHOP_DEMO_PRIVATE_KEY", process.env.SHOP_DEMO_PRIVATE_KEY),
   relayPrivateKey,
   book: requiredEnvironment("OFFERS_BOOK_ADDRESS") as Address,
   chainId,
