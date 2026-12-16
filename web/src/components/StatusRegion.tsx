@@ -1,7 +1,7 @@
 import type { FlowState } from "../lib/flows/types";
 import { IS_MOCK } from "../config";
 import { failureText } from "../screens/States";
-import { hasBookedEvidence } from "../ui/bookingEvidence";
+import { hasBookedEvidence, hasCancelledEvidence, hasRatedEvidence } from "../ui/bookingEvidence";
 
 export function StatusRegion({ flow }: { flow: FlowState }) {
   const text = flow.reason
@@ -12,9 +12,13 @@ export function StatusRegion({ flow }: { flow: FlowState }) {
         ? IS_MOCK
           ? "Mock chain booking confirmed."
           : "Booking confirmed."
-        : flow.step === "confirmed"
-          ? "Confirmation unknown. Check transaction evidence."
-        : "";
+        : hasCancelledEvidence(flow)
+          ? "Refund confirmed."
+          : hasRatedEvidence(flow)
+            ? "Rating recorded."
+            : flow.step === "confirmed"
+              ? "Confirmation unknown. Check transaction evidence."
+              : "";
   return (
     <div className="sr-status" role="status" aria-live="polite">
       {text}
