@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { dedupeLogs, summarizeEvents } from "./shopStats";
+import { config } from "../config";
+import { dedupeLogs, rangesAfter, summarizeEvents, validSnapshot } from "./shopStats";
 import type { Address } from "viem";
 
 const shop = "0x39C0e1BAF36E4d36c3f4c48C066622754c350a66" as Address;
@@ -120,5 +121,33 @@ describe("dedupeLogs", () => {
   });
   it("keeps logs that have no position information", () => {
     expect(dedupeLogs([{}, {}])).toHaveLength(2);
+  });
+});
+
+describe("snapshot of the Book logs", () => {
+  const good = { schemaVersion: 1, chainId: 688689, book: config.book, deployBlock: 1, syncedTo: 10, logs: [] };
+  it("accepts a snapshot of this chain and this Book", () => {
+    expect(validSnapshot(good, config.book)).not.toBeNull();
+  });
+  it("rejects another contract, another chain, another version and malformed content", () => {
+    expect(validSnapshot({ ...good, book: other }, config.book)).toBeNull();
+    expect(validSnapshot({ ...good, chainId: 1 }, config.book)).toBeNull();
+    expect(validSnapshot({ ...good, schemaVersion: 2 }, config.book)).toBeNull();
+    expect(validSnapshot({ ...good, logs: "no" }, config.book)).toBeNull();
+    expect(validSnapshot(null, config.book)).toBeNull();
+  });
+  it("scans only the blocks after the snapshot, in ranges of at most 1,000 blocks", () => {
+    expect(rangesAfter(99n, 2_300n)).toEqual([
+      { fromBlock: 100n, toBlock: 1_099n }, { fromBlock: 1_100n, toBlock: 2_099n },
+      { fromBlock: 2_100n, toBlock: 2_300n },
+    ]);
+  });
+  it("has nothing to scan when the snapshot is already at the latest block", () => {
+    expect(rangesAfter(500n, 500n)).toEqual([]);
+    expect(rangesAfter(600n, 500n)).toEqual([]);
+  });
+  it("ends the last range exactly on the latest block", () => {
+    const ranges = rangesAfter(0n, 1_000n);
+    expect(ranges).toEqual([{ fromBlock: 1n, toBlock: 1_000n }]);
   });
 });

@@ -122,21 +122,75 @@ async function deploymentBlock(latest: bigint): Promise<bigint> {
   return low;
 }
 
+type SnapshotLog = {
+  transactionHash: Hex; logIndex: number; blockNumber: number; address: Address; topics: Hex[]; data: Hex;
+};
+
+/** Static copy of the Book logs up to `syncedTo`, made by scripts/generate-shop-events.mjs. */
+export interface ShopEventsSnapshot {
+  schemaVersion: number;
+  chainId: number;
+  book: string;
+  deployBlock: number;
+  syncedTo: number;
+  generatedAt: string;
+  logs: SnapshotLog[];
+}
+
+export function validSnapshot(value: unknown, book: Address): ShopEventsSnapshot | null {
+  const item = value as Partial<ShopEventsSnapshot> | null;
+  if (!item || item.schemaVersion !== 1 || item.chainId !== 688689) return null;
+  if (typeof item.book !== "string" || item.book.toLowerCase() !== book.toLowerCase()) return null;
+  if (!Number.isInteger(item.syncedTo) || !Array.isArray(item.logs)) return null;
+  return item as ShopEventsSnapshot;
+}
+
+export async function loadSnapshot(): Promise<ShopEventsSnapshot | null> {
+  try {
+    const response = await fetch(`${import.meta.env.BASE_URL}shop-events.json`);
+    if (!response.ok) return null;
+    return validSnapshot(await response.json(), config.book);
+  } catch {
+    return null;
+  }
+}
+
+/** Inclusive block ranges of at most `size` blocks covering syncedTo+1 .. latest (the RPC allows 1,000). */
+type BlockRange = { fromBlock: bigint; toBlock: bigint };
+
+export function rangesAfter(syncedTo: bigint, latest: bigint, size = 1_000n): BlockRange[] {
+  const ranges: BlockRange[] = [];
+  for (let from = syncedTo + 1n; from <= latest; from += size) {
+    const to = from + size - 1n;
+    ranges.push({ fromBlock: from, toBlock: to < latest ? to : latest });
+  }
+  return ranges;
+}
+
+type ScannedLog = SnapshotLog | Awaited<ReturnType<typeof publicClient.getLogs>>[number];
+
+async function scanRanges(
+  ranges: BlockRange[], latest: bigint,
+  onProgress?: (scanned: bigint, latest: bigint) => void,
+): Promise<ScannedLog[]> {
+  const logs: ScannedLog[] = [];
+  for (let index = 0; index < ranges.length; index += 8) {
+    const group = ranges.slice(index, index + 8);
+    const batches = await Promise.all(group.map((range) =>
+      publicClient.getLogs({ address: config.book, ...range })));
+    for (const batch of batches) logs.push(...batch);
+    onProgress?.(group[group.length - 1]!.toBlock, latest);
+  }
+  return logs;
+}
+
 export async function readShopStats(onProgress?: (scanned: bigint, latest: bigint) => void): Promise<ShopStats> {
   const latest = await publicClient.getBlockNumber();
-  const from = config.deployBlock ?? await deploymentBlock(latest);
-  const rawLogs: Awaited<ReturnType<typeof publicClient.getLogs>> = [];
-  for (let start = from; start <= latest; start += 8_000n) {
-    const ranges = [0n, 1_000n, 2_000n, 3_000n, 4_000n, 5_000n, 6_000n, 7_000n].map((offset) => ({
-      fromBlock: start + offset,
-      toBlock: start + offset + 999n < latest ? start + offset + 999n : latest,
-    })).filter((range) => range.fromBlock <= latest);
-    const batches = await Promise.all(ranges.map((range) =>
-      publicClient.getLogs({ address: config.book, ...range })));
-    for (const logs of batches) rawLogs.push(...logs);
-    onProgress?.(ranges[ranges.length - 1]!.toBlock, latest);
-  }
-  const events = dedupeLogs(rawLogs).flatMap((log) => decodeBookLog(log) ?? []);
+  const snapshot = await loadSnapshot();
+  const from = snapshot ? BigInt(snapshot.syncedTo) + 1n : (config.deployBlock ?? await deploymentBlock(latest));
+  const tail = await scanRanges(rangesAfter(from - 1n, latest), latest, onProgress);
+  const events = dedupeLogs([...(snapshot?.logs ?? []), ...tail])
+    .flatMap((log) => decodeBookLog(log) ?? []);
   return summarizeEvents(events, latest, config.statsShopAddress);
 }
 
