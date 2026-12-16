@@ -319,3 +319,22 @@ test("ten concurrent activation requests for one K broadcast only once", async (
   assert.equal(state.sends, 1);
   assert.equal(state.broadcasts, 1);
 });
+
+test("GET /healthz answers 200 even with an unlisted Host header and returns no data", async (context) => {
+  const { baseUrl } = await startServer(context);
+  const { port } = new URL(baseUrl);
+  const result = await new Promise<{ status: number; body: string }>((resolve, reject) => {
+    const request = httpRequest(
+      { hostname: "127.0.0.1", port: Number(port), path: "/healthz", method: "GET", headers: { host: "10.0.0.7:10000" } },
+      (incoming) => {
+        let body = "";
+        incoming.on("data", (chunk) => { body += String(chunk); });
+        incoming.on("end", () => resolve({ status: incoming.statusCode ?? 0, body }));
+      },
+    );
+    request.on("error", reject);
+    request.end();
+  });
+  assert.equal(result.status, 200);
+  assert.equal(result.body, "ok");
+});

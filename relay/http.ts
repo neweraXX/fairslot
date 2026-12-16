@@ -159,6 +159,13 @@ export function createRelayHttpServer(
   const server = createServer(async (request, response) => {
     secureHeaders(response);
 
+    // Liveness probe for the hosting platform: answers before the Host allowlist because platform
+    // health checks call the instance by an internal address. It returns no data.
+    if (request.method === "GET" && request.url === "/healthz") {
+      response.writeHead(200, { "content-type": "text/plain" }).end("ok");
+      return;
+    }
+
     const host = (request.headers.host ?? "").split(":")[0]!.toLowerCase();
     if (!options.allowedHosts.has(host)) {
       response.writeHead(403).end();

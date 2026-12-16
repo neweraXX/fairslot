@@ -6,7 +6,7 @@ services:
     dockerfilePath: ./relay/Dockerfile
     dockerContext: .
     plan: free
-    healthCheckPath: /offers
+    healthCheckPath: /healthz
     envVars:
       - { key: RPC_URL, value: "https://atlantic.dplabs-internal.com" }
       - { key: CHAIN_ID, value: "688689" }
@@ -15,6 +15,9 @@ services:
       - { key: OFFERS_BOOK_ADDRESS, value: "0x19f36BcE7eD1837922262F54fcb704EE8aCb826c" }
       - { key: RELAY_GAS_PRICE_CAP_WEI, value: "2000000000" }
       - { key: DAILY_BUDGET_WEI, value: "10000000000000000" }
+      - { key: RATE_LIMIT_MINUTE, value: "60" }
+      - { key: RATE_LIMIT_HOUR, value: "400" }
+      - { key: RATE_LIMIT_DAY, value: "2000" }
       - { key: ALLOWED_HOSTS, sync: false }      # the relay's own hostname, e.g. fairslot-relay.onrender.com
       - { key: ALLOWED_ORIGINS, sync: false }    # the web origin, e.g. https://<user>.github.io
       - { key: RELAY_PRIVATE_KEY, sync: false }  # secret: relay wallet (small balance)
