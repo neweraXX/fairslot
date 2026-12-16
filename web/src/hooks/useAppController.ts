@@ -19,6 +19,8 @@ export function useAppController() {
   const [exportedKey, setExportedKey] = useState<string | null>(null);
   const [copied, setCopied] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [slotTaken, setSlotTaken] = useState(false);
+  const [slotTakenRoom, setSlotTakenRoom] = useState<string | null>(null);
   const opener = useRef<HTMLElement | null>(null);
   const accepted = useRef(false);
   const walletState = useWallet(() => {
@@ -34,6 +36,14 @@ export function useAppController() {
     chain.setState(record.state === 1 ? "FUNDED" : "unknown");
   });
   useEffect(() => booking.setFlow({ step: "idle" }), [route]);
+  useEffect(() => {
+    if (booking.flow.step !== "failed" || booking.flow.reason !== "SlotTaken") return;
+    setSlotTaken(true);
+    setSlotTakenRoom(booking.selected?.room ?? null);
+    booking.setSelected(null);
+    void offers.refresh();
+    navigate("");
+  }, [booking.flow.step, booking.flow.reason]);
   const cancel = useCancelController(route, walletState.wallet, booking.setFlow, () => {
     chain.setState("CUSTOMER_CANCELLED");
   });
@@ -43,6 +53,8 @@ export function useAppController() {
     setTimeout(() => setCopied(""), 2000);
   };
   const begin = (slot: Slot) => {
+    setSlotTaken(false);
+    setSlotTakenRoom(null);
     opener.current = document.activeElement as HTMLElement | null;
     accepted.current = false;
     booking.setSelected(slot);
@@ -75,5 +87,7 @@ export function useAppController() {
     stateName: route.name === "states" ? (route.state ?? "4001") : "",
     currentSlot: booking.selected ?? sampleSlots[0]!,
     confirmed: booking.flow.step === "confirmed",
+    slotTaken,
+    slotTakenRoom,
   };
 }

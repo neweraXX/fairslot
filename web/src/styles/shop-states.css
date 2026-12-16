@@ -1,0 +1,17 @@
+.shop-info-skeleton { display: grid; gap: 10px; margin-top: 20px; }
+.shop-info-skeleton span, .room-skeleton span {
+  display: block;
+  border-radius: var(--radius-control);
+  background: #e9edf2;
+  animation: shop-pulse 1.5s ease-in-out infinite;
+}
+.shop-info-skeleton span { height: 14px; }
+.shop-info-skeleton span:nth-child(2) { width: 76%; }
+.shop-info-skeleton span:nth-child(3) { width: 55%; }
+.room-skeleton { display: grid; gap: 10px; }
+.room-skeleton span { height: 70px; }
+@media (max-width: 767px) {
+  .shop-info-skeleton { display: none; }
+  .room-skeleton { display: flex; overflow: hidden; }
+  .room-skeleton span { min-width: 180px; }
+}

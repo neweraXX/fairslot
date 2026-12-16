@@ -1,0 +1,29 @@
+:root {
+  --canvas: #f8f9fb;
+  --surface: #fff;
+  --surface-subtle: #f8f9fb;
+  --surface-strong: #17191f;
+  --on-strong: #fff;
+  --text: #17191f;
+  --text-secondary: #4b5563;
+  --text-muted: #626c7a;
+  --border: #dce1e7;
+  --border-strong: #aeb7c2;
+  --brand: #2956d7;
+  --brand-hover: #1e43b1;
+  --on-brand: #fff;
+  --brand-subtle: #eef2ff;
+  --link: #244bc0;
+  --focus: #2956d7;
+  --radius-card: 16px;
+  --radius-control: 9px;
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-lg: 18px;
+  --text-xl: 24px;
+  --text-2xl: 32px;
+}

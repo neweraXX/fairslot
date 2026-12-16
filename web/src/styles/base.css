@@ -1,30 +1,12 @@
 :root {
   color-scheme: light;
-  --canvas: oklch(95.5% 0.004 265);
-  --surface: #fff;
-  --surface-subtle: oklch(98% 0.002 265);
-  --surface-strong: oklch(30% 0.07 270);
-  --on-strong: #fff;
   --on-strong-muted: oklch(90% 0.0481 270);
-  --text: oklch(24% 0.012 265);
-  --text-secondary: oklch(36% 0.014 265);
-  --text-muted: oklch(43% 0.016 265);
-  --border: oklch(85% 0.01 265);
-  --border-strong: oklch(59% 0.016 265);
-  --brand: oklch(51% 0.17 270);
-  --brand-hover: oklch(46% 0.16 270);
-  --on-brand: #fff;
-  --brand-subtle: oklch(96.5% 0.012 270);
-  --link: oklch(40% 0.14 270);
-  --focus: oklch(51% 0.17 270);
   --danger: oklch(40% 0.12 25);
   --danger-subtle: oklch(97% 0.0146 25);
   --warning: oklch(40% 0.08 80);
   --warning-subtle: oklch(97% 0.0272 80);
   --success: oklch(40% 0.08 145);
   --success-subtle: oklch(97% 0.02 145);
-  --radius-card: 14px;
-  --radius-control: 8px;
   font-family:
     ui-sans-serif,
     system-ui,
@@ -89,11 +71,8 @@ input:focus-visible,
 .brand-mark {
   width: 30px;
   height: 30px;
-  background: var(--surface-strong);
-  color: var(--on-strong);
-  border-radius: 8px;
-  display: grid;
-  place-items: center;
+  color: var(--brand);
+  flex: none;
 }
 .network {
   font-size: 14px;
@@ -101,6 +80,10 @@ input:focus-visible,
   display: flex;
   align-items: center;
   gap: 8px;
+  white-space: nowrap;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
 }
 .network-dot {
   background: var(--success);

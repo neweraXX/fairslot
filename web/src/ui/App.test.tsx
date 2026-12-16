@@ -46,9 +46,8 @@ describe("accessible W1 screens", () => {
   it("returns focus to the opener when the wallet dialog closes", async () => {
     const user = userEvent.setup();
     render(<App />);
-    const opener = (
-      await screen.findAllByRole("button", { name: /Reserve, 5 sUSD deposit/ })
-    )[0]!;
+    await user.click((await screen.findAllByRole("button", { name: /, Treatment room 1/ }))[0]!);
+    const opener = screen.getByRole("button", { name: "Reserve" });
     opener.focus();
     await user.click(opener);
     expect(screen.getByRole("dialog")).toBeInTheDocument();
@@ -58,9 +57,8 @@ describe("accessible W1 screens", () => {
   it("completes the real booking flow against the in-memory chain", async () => {
     const user = userEvent.setup();
     render(<App />);
-    const reserve = (
-      await screen.findAllByRole("button", { name: /Reserve, 5 sUSD deposit/ })
-    )[0]!;
+    await user.click((await screen.findAllByRole("button", { name: /, Treatment room 1/ }))[0]!);
+    const reserve = screen.getByRole("button", { name: "Reserve" });
     await user.click(reserve);
     await user.click(screen.getByRole("button", { name: /Try instantly/ }));
     await user.click(
@@ -80,9 +78,8 @@ describe("accessible W1 screens", () => {
   it("keeps the selected offer and its signed hash after choosing a wallet", async () => {
     const user = userEvent.setup();
     render(<App />);
-    const reserve = (
-      await screen.findAllByRole("button", { name: /Reserve, 5 sUSD deposit/ })
-    )[0]!;
+    await user.click((await screen.findAllByRole("button", { name: /, Treatment room 1/ }))[0]!);
+    const reserve = screen.getByRole("button", { name: "Reserve" });
     await user.click(reserve);
     await user.click(screen.getByRole("button", { name: /Try instantly/ }));
     expect(await screen.findByText(/offerHash/)).toBeInTheDocument();

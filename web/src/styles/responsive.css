@@ -5,8 +5,13 @@
     gap: 12px;
   }
   .network {
-    font-size: 13px;
+    font-size: 11px;
+    padding: 5px 7px;
   }
+  .topbar { gap: 6px; }
+  .brand { gap: 5px; font-size: 15px; }
+  .brand-mark { width: 24px; height: 24px; }
+  .topbar-judge { font-size: 11px; padding: 6px 7px; min-height: 44px; }
   .topbar > .button {
     font-size: 13px;
     padding: 8px 10px;
