@@ -1,0 +1,63 @@
+.statistics-page { max-width: 1040px; min-width: 0; }
+.statistics-page .back-link { min-height: 44px; }
+.stats-header { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.stats-header h1 { margin-bottom: 8px; }
+.stats-header .lead { margin-bottom: 0; }
+.stats-header .button { flex: none; min-width: 110px; }
+.stats-sync { margin: 16px 0 20px; color: var(--text-secondary); font-size: var(--text-sm); }
+.stats-sync::before { content: ""; display: inline-block; width: 8px; height: 8px;
+  margin-right: 8px; border-radius: 50%; background: var(--brand); }
+.stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.stats-grid .card { margin: 0; padding: 24px; }
+.stats-grid h2 { font-size: var(--text-lg); margin: 0 0 18px; }
+.stats-rating { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.stats-rating strong { font-size: var(--text-2xl); line-height: 1.1; letter-spacing: -.03em; }
+.stats-rating > span { color: var(--warning); font-size: var(--text-lg); }
+.stats-rating small { flex-basis: 100%; color: var(--text-secondary); font-size: var(--text-sm); }
+.stats-stars { margin: 18px 0; }
+.stats-stars .star-row { grid-template-columns: 58px minmax(0, 1fr) 54px; gap: 10px;
+  margin: 8px 0; font-size: var(--text-sm); }
+.stats-stars .star-row > span:last-child { text-align: right; color: var(--text-secondary); }
+.stats-stars .star-track { height: 9px; }
+.stats-note { border-top: 1px solid var(--border); margin: 18px 0 0; padding-top: 14px;
+  color: var(--text-secondary); font-size: var(--text-sm); }
+.stats-activity-item { display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline; column-gap: 12px; padding: 14px 0; border-top: 1px solid var(--border); }
+.stats-activity-item:first-of-type { border-top: 0; padding-top: 0; }
+.stats-activity-item > span { color: var(--text-secondary); }
+.stats-activity-item strong { font-size: var(--text-xl); line-height: 1.2; text-align: right; }
+.stats-activity-item small { display: block; color: var(--text-muted); font-size: var(--text-xs); }
+.stats-activity-item > small { grid-column: 1/-1; text-align: right; margin-top: 4px; }
+.stats-money { grid-column: 1/-1; }
+.stats-money-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 22px; margin: 0; }
+.stats-money-grid > div { padding: 15px 0; border-top: 1px solid var(--border); min-width: 0; }
+.stats-money-grid dt { color: var(--text-secondary); font-size: var(--text-sm); }
+.stats-money-grid dd { margin: 4px 0 0; font-size: var(--text-xl); font-weight: 700;
+  letter-spacing: -.02em; overflow-wrap: anywhere; }
+.stats-error { display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  margin-bottom: 16px; padding: 16px 20px; border: 1px solid var(--danger);
+  border-radius: var(--radius-card); background: var(--danger-subtle); }
+.stats-error strong { color: var(--danger); }
+.stats-error p { margin: 3px 0 0; color: var(--text-secondary); font-size: var(--text-sm); }
+.stats-error .button { flex: none; }
+.stats-judge { display: inline-flex; align-items: center; min-height: 44px; margin-top: 20px; }
+.stats-skeleton { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.stats-skeleton > div { display: grid; gap: 14px; padding: 24px; border: 1px solid var(--border);
+  border-radius: var(--radius-card); background: var(--surface); }
+.stats-skeleton > div:last-child { grid-column: 1/-1; grid-template-columns: repeat(3, 1fr); }
+.stats-skeleton span { display: block; height: 18px; border-radius: 6px;
+  background: var(--border); opacity: .7; animation: stats-pulse 1.5s ease-in-out infinite; }
+.stats-skeleton span:first-child { width: 55%; height: 28px; }
+@keyframes stats-pulse { 50% { opacity: .35; } }
+@media (max-width: 760px) {
+  .stats-header { align-items: flex-start; flex-direction: column; gap: 16px; }
+  .stats-header .button { width: 100%; }
+  .stats-grid, .stats-skeleton, .stats-money-grid { grid-template-columns: 1fr; }
+  .stats-grid .card { padding: 20px; }
+  .stats-money, .stats-skeleton > div:last-child { grid-column: auto; }
+  .stats-skeleton > div:last-child { grid-template-columns: 1fr; }
+  .stats-error { align-items: stretch; flex-direction: column; }
+  .stats-error .button { width: 100%; }
+  .stats-activity-item strong { font-size: var(--text-lg); }
+  .stats-money-grid dd { font-size: var(--text-lg); }
+}
