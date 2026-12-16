@@ -1,0 +1,21 @@
+# Render blueprint for the FairSlot relay (public values only; secrets are entered in the dashboard).
+services:
+  - type: web
+    name: fairslot-relay
+    runtime: docker
+    dockerfilePath: ./relay/Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /offers
+    envVars:
+      - { key: RPC_URL, value: "https://atlantic.dplabs-internal.com" }
+      - { key: CHAIN_ID, value: "688689" }
+      - { key: RELAY_TRUST_PROXY, value: "true" }
+      - { key: RELAY_OFFERS_ENABLED, value: "true" }
+      - { key: OFFERS_BOOK_ADDRESS, value: "0x19f36BcE7eD1837922262F54fcb704EE8aCb826c" }
+      - { key: RELAY_GAS_PRICE_CAP_WEI, value: "2000000000" }
+      - { key: DAILY_BUDGET_WEI, value: "10000000000000000" }
+      - { key: ALLOWED_HOSTS, sync: false }      # the relay's own hostname, e.g. fairslot-relay.onrender.com
+      - { key: ALLOWED_ORIGINS, sync: false }    # the web origin, e.g. https://<user>.github.io
+      - { key: RELAY_PRIVATE_KEY, sync: false }  # secret: relay wallet (small balance)
+      - { key: SHOP_DEMO_PRIVATE_KEY, sync: false } # secret: demo shop key (must differ from the relay key)

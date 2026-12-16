@@ -2,6 +2,11 @@ import { isAddress, type Address } from "viem";
 import { DEMO_OFFER_POLICY } from "@sdk/offer-policy";
 
 const env = import.meta.env;
+
+// Optional pinned block where the Book was deployed; skips the bytecode binary search when scanning logs.
+function parseBlock(value: string | undefined): bigint | undefined {
+  return value && /^\d+$/.test(value) ? BigInt(value) : undefined;
+}
 export const config = {
   chainId: 688689,
   rpcUrl: "https://atlantic.dplabs-internal.com",
@@ -12,6 +17,7 @@ export const config = {
   faucetSponsor: "0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356" as Address,
   challengeSponsor: "0xfa219F1493D5ee63cEbC266327E40F0A299D431B" as Address,
   privyAppId: "cmxid8csm01200glbu7tanec9",
+  deployBlock: parseBlock(env.VITE_DEPLOY_BLOCK),
   relayUrl: env.VITE_RELAY_URL || "http://localhost:8080",
   shopAddress: (env.VITE_SHOP_ADDRESS && isAddress(env.VITE_SHOP_ADDRESS)
     ? env.VITE_SHOP_ADDRESS

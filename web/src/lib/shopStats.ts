@@ -89,7 +89,7 @@ async function deploymentBlock(latest: bigint): Promise<bigint> {
 
 export async function readShopStats(onProgress?: (scanned: bigint, latest: bigint) => void): Promise<ShopStats> {
   const latest = await publicClient.getBlockNumber();
-  const from = await deploymentBlock(latest);
+  const from = config.deployBlock ?? await deploymentBlock(latest);
   const events: EventRow[] = [];
   for (let start = from; start <= latest; start += 8_000n) {
     const ranges = [0n, 1_000n, 2_000n, 3_000n, 4_000n, 5_000n, 6_000n, 7_000n].map((offset) => ({
