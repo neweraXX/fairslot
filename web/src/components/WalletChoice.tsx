@@ -50,12 +50,15 @@ function ChoiceCard({ choice }: { choice: Choice }) {
   </RadioItem>;
 }
 
-export function WalletChoice({ wallets, emailAvailable = false, onConnect, onBack, onBusyChange }: {
+export function WalletChoice({ wallets, emailAvailable = false, onConnect, onBack,
+  onBusyChange, continueVariant = "primary", showBack = true }: {
   wallets: DiscoveredWallet[];
   emailAvailable?: boolean;
   onConnect: (choice: WalletChoiceValue) => Promise<void>;
   onBack: () => void;
   onBusyChange?: (busy: boolean) => void;
+  continueVariant?: "primary" | "secondary";
+  showBack?: boolean;
 }) {
   const choices = availableChoices(wallets, emailAvailable);
   const [selected, setSelected] = useState("");
@@ -98,9 +101,10 @@ export function WalletChoice({ wallets, emailAvailable = false, onConnect, onBac
     </p>}
     {error && <p className="wallet-error" role="alert">{error}</p>}
     <div className="wallet-actions">
-      <Button variant="secondary" disabled={phase === "connecting"} onClick={onBack}>Back</Button>
+      {showBack && <Button variant="secondary" disabled={phase === "connecting"} onClick={onBack}>Back</Button>}
       <div className="wallet-continue">
-        <Button disabled={!active || phase === "connecting"} onClick={() => void continueToWallet()}>
+        <Button variant={continueVariant} disabled={!active || phase === "connecting"}
+          onClick={() => void continueToWallet()}>
           {phase === "connecting" ? "Connecting…" : "Continue"}
         </Button>
         {!active && <small>Choose an option</small>}

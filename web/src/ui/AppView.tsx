@@ -63,6 +63,12 @@ function buildRouteProps(model: AppModel) {
       flow: booking.flow,
       mock: isMockBuild,
       onRun: () => void booking.run(),
+      onCheck: () => void booking.checkStatus(),
+      onStartAgain: () => {
+        walletState.wallet?.disconnect();
+        walletState.setWallet(null);
+        booking.setFlow({ step: "idle" });
+      },
       onDisconnect: () => {
         walletState.wallet?.disconnect();
         walletState.setWallet(null);

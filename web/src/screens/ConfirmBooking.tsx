@@ -1,153 +1,99 @@
-import { Check, Copy, ShieldCheck, CalendarDays } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import type { Address } from "viem";
-import { Badge, Button, Card } from "../components/ui";
-import { SummaryRow } from "../components/SummaryRow";
-import type { BookingRecord, FlowState } from "../lib/flows/types";
+import { Button, Card } from "../components/ui";
+import { WalletChoice, type WalletChoiceValue } from "../components/WalletChoice";
 import type { DiscoveredWallet } from "../lib/wallet/eip6963";
 import type { WalletConnection } from "../lib/wallet/types";
-import { BookingResult } from "./BookingResult";
-import { WalletChoice, type WalletChoiceValue } from "../components/WalletChoice";
-import { formatTime, heldDeposit, type Slot } from "../ui/format";
-import { config } from "../config";
+import type { BookingRecord, FlowState } from "../lib/flows/types";
+import { useOfferChecks } from "../hooks/useOfferChecks";
+import type { verifyRelayOffer } from "../lib/verifyOffer";
+import { heldDeposit, type Slot } from "../ui/format";
 import { navigate } from "../router";
-import { IS_MOCK } from "../config";
+import { BookingResult } from "./BookingResult";
+import { BookingProgress } from "./BookingProgress";
+import { BookingFailure } from "./BookingFailure";
+import { ConfirmOfferSummary } from "./ConfirmOfferSummary";
+import { OfferCheckCard } from "./OfferCheckCard";
 
-export function ConfirmBooking({
-  headingRef,
-  slot,
-  sessionKeyAddress,
-  copied,
-  onCopy,
-  wallet,
-  wallets,
-  connect,
-  flow,
-  mock,
-  onRun,
-  onDisconnect,
-  bookingRecord,
-}: {
+export interface ConfirmBookingProps {
   headingRef: (node: HTMLHeadingElement | null) => void;
-  slot: Slot;
-  sessionKeyAddress: Address | null;
-  copied: string;
-  onCopy: (value: string) => void;
-  wallet: WalletConnection | null;
-  wallets: DiscoveredWallet[];
-  connect: (choice: WalletChoiceValue) => Promise<void>;
-  flow: FlowState;
-  mock: boolean;
-  onRun: () => void;
-  onDisconnect: () => void;
-  bookingRecord: BookingRecord | null;
+  slot: Slot; sessionKeyAddress: Address | null; copied: string;
+  onCopy: (value: string) => void; wallet: WalletConnection | null;
+  wallets: DiscoveredWallet[]; connect: (choice: WalletChoiceValue) => Promise<void>;
+  flow: FlowState; mock: boolean; onRun: () => void; onCheck: () => void;
+  onDisconnect: () => void; onStartAgain: () => void; bookingRecord: BookingRecord | null;
+  checkOffer?: typeof verifyRelayOffer;
+}
+
+function ConfirmAction({ flow, ready, wallet, onRun }: {
+  flow: FlowState; ready: boolean; wallet: WalletConnection | null; onRun: () => void;
 }) {
-  const labels = ["Get demo tokens", "Authorize deposit", "Confirm booking", "Sending", "Confirmed"];
-  const index = flow.step === "idle"
-    ? -1
-    : ["claim", "permit", "bookIntent", "sending", "confirming", "confirmed"].indexOf(flow.step);
-  const confirmed = flow.step === "confirmed";
-  const bookingId = flow.bookingId ?? (`0x${"b".repeat(64)}` as `0x${string}`);
-  return (
-    <>
-      <section className="shop-column">
-        <button className="back-link" onClick={() => navigate("")}>Back to available times</button>
-        <h1 ref={headingRef} tabIndex={-1}>Confirm your booking</h1>
-        <p className="lead">Review the offer details before connecting your wallet.</p>
-        <Card className="summary-card">
-          <div className="summary-head">
-            <div>
-              <Badge>{slot.offer && slot.signature ? "Offer verified" : "Illustrative offer"}</Badge>
-              <h2>Lumen Spa</h2>
-            </div>
-            <ShieldCheck size={22} />
-          </div>
-          <dl className="summary-list">
-            <SummaryRow label="Service" value={slot.room} />
-            <SummaryRow label="Date and time" value={formatTime(slot.start)} />
-            <SummaryRow label="Deposit" value="5 sUSD" />
-            <SummaryRow label="Free cancellation until" value={formatTime(slot.cancelBy)} />
-            <SummaryRow label="Platform fee" value="3% of deposit after service" />
-            <SummaryRow label="Book contract" value={config.book} mono />
-            <SummaryRow label="Session key (K)" value={sessionKeyAddress ?? "Created when setup begins"} mono />
-          </dl>
-          <p className="fine-print">Your wallet will show an offerHash; it is the fingerprint of the details above.</p>
-          <div className="mono-copy">
-            <code>{slot.offerHash}</code>
-            <Button variant="ghost" onClick={() => onCopy(slot.offerHash)} aria-label="Copy offer hash">
-              <Copy size={16} />
-              {copied === slot.offerHash ? "Copied" : "Copy"}
-            </Button>
-          </div>
+  const working = !["idle", "failed", "confirmed"].includes(flow.step);
+  return <div className="confirm-action">
+    <Button disabled={!ready || !wallet || flow.step !== "idle"} onClick={onRun}>
+      {working ? "Working…" : "Confirm booking"}
+    </Button>
+    {!wallet && <small>Connect a wallet to continue</small>}
+    {wallet && !ready && <small>Offer checks must pass first</small>}
+  </div>;
+}
+
+export function ConfirmBooking(props: ConfirmBookingProps) {
+  const { slot, flow, wallet } = props;
+  const broadcast = !!flow.hash || flow.step === "confirmed";
+  const verifiedChecks = useOfferChecks(slot, broadcast, props.checkOffer);
+  const checks = verifiedChecks.map((check) => {
+    if (flow.reason === "SlotTaken" && check.label === "Slot is still open") {
+      return { ...check, status: "failed" as const, detail: "This slot was just taken" };
+    }
+    if (flow.reason === "OfferExpired" && check.label === "Offer has not expired") {
+      return { ...check, status: "failed" as const, detail: "This offer expired" };
+    }
+    return check;
+  });
+  const ready = checks.every((check) => check.status === "passed");
+  const [countdown, setCountdown] = useState<number | null>(null);
+  const retries = useRef(0);
+  const lastStage = useRef<FlowState["step"]>("idle");
+  if (flow.step !== "failed") lastStage.current = flow.step;
+  useEffect(() => {
+    if (flow.step !== "failed" || flow.reason !== "RelayBusy" || retries.current >= 3) return;
+    const retryAfter = Number(flow.message?.match(/retry.after[:=\s]+(\d+)/i)?.[1] ?? 5);
+    const seconds = Math.min(Math.max(retryAfter, 1), 30);
+    setCountdown(seconds);
+    const interval = window.setInterval(() => setCountdown((value) => Math.max((value ?? 1) - 1, 0)), 1000);
+    const timer = window.setTimeout(() => { retries.current += 1; props.onRun(); }, seconds * 1000);
+    return () => { clearInterval(interval); clearTimeout(timer); setCountdown(null); };
+  }, [flow, props.onRun]);
+  const pickAnother = () => navigate("");
+  const result = flow.step === "confirmed" && flow.bookingId ? <BookingResult
+    bookingId={flow.bookingId} owner={wallet?.address} slot={slot}
+    onCopy={props.onCopy} copied={props.copied} mock={props.mock}
+    evidence={flow.evidence} hash={flow.hash} depositHeld={heldDeposit(props.bookingRecord)} /> : null;
+  return <div className="confirm-page">
+    {!broadcast && <button className="back-link" onClick={pickAnother}>Back to available times</button>}
+    <h1 ref={props.headingRef} tabIndex={-1}>Confirm your booking</h1>
+    <p className="lead">Review the verified offer before booking.</p>
+    <div className="confirm-grid">
+      <OfferCheckCard checks={checks} onPick={pickAnother}
+        showAction={flow.reason !== "OfferExpired" && flow.reason !== "SlotTaken"} />
+      <ConfirmOfferSummary slot={slot} checks={checks} sessionKeyAddress={props.sessionKeyAddress}
+        copied={props.copied} onCopy={props.onCopy} />
+      <div className="confirm-side">
+        <Card className="confirm-progress-card">
+          <ConfirmAction flow={flow} ready={ready} wallet={wallet} onRun={props.onRun} />
+          {flow.step === "failed" && <BookingFailure flow={flow} countdown={countdown}
+            onRetry={props.onRun} onCheck={props.onCheck} onPick={pickAnother}
+            onStart={props.onStartAgain} />}
+          <BookingProgress flow={flow} checks={checks} failedAt={lastStage.current} />
+          {wallet && !broadcast && <Button variant="ghost" onClick={props.onDisconnect}>Disconnect</Button>}
         </Card>
-        {!wallet ? (
-          <Card>
-            <h2>How do you want to confirm?</h2>
-            <p className="muted">Connect a wallet to reserve {slot.room}. No FairSlot account is needed.</p>
-            <WalletChoice wallets={wallets} onConnect={connect} onBack={() => navigate("")} />
-          </Card>
-        ) : (
-          <Card>
-            <h2>Booking progress</h2>
-            <p className="muted">
-              {IS_MOCK
-                ? "Mock mode: in-memory chain and relay."
-                : "Wallet connected. Review the verified offer and confirm below."}
-            </p>
-            <ol className="step-list">
-              {labels.map((label, step) => (
-                <li key={label} className={step < index ? "done" : step === index ? "current" : ""}>
-                  <span className="step-mark">{step < index ? <Check size={14} /> : step + 1}</span>
-                  {label}
-                  {step === 0 && <small>Only if demo tokens are not available</small>}
-                </li>
-              ))}
-            </ol>
-            <div className="action-row">
-              <Button disabled={flow.step === "confirmed" || flow.step === "confirming"} onClick={onRun}>
-                {mock ? "Run booking" : "Confirm booking"}
-              </Button>
-              <Button variant="secondary" onClick={onDisconnect}>Disconnect</Button>
-            </div>
-          </Card>
-        )}
-        {confirmed && (
-          <div className="result-mobile">
-            <BookingResult
-              bookingId={bookingId}
-              owner={wallet?.address}
-              slot={slot}
-              onCopy={onCopy}
-              copied={copied}
-              mock={mock}
-              evidence={flow.evidence}
-              hash={flow.hash}
-              depositHeld={heldDeposit(bookingRecord)}
-            />
-          </div>
-        )}
-      </section>
-      <aside className="booking-column">
-        <h2>Your booking</h2>
-        {confirmed ? (
-          <BookingResult
-              bookingId={bookingId}
-              owner={wallet?.address}
-              slot={slot}
-              onCopy={onCopy}
-              copied={copied}
-              mock={mock}
-              evidence={flow.evidence}
-              hash={flow.hash}
-              depositHeld={heldDeposit(bookingRecord)}
-            />
-        ) : (
-          <div className="empty-booking">
-            <CalendarDays size={24} />
-            <p>Your booking details will appear here.</p>
-            <span>Select a time to get started.</span>
-          </div>
-        )}
-      </aside>
-    </>
-  );
+        {!wallet && !broadcast && <Card><h2>Choose a wallet</h2>
+          <WalletChoice wallets={props.wallets} onConnect={props.connect} onBack={pickAnother}
+            continueVariant="secondary" showBack={false} />
+        </Card>}
+        {result}
+      </div>
+    </div>
+  </div>;
 }

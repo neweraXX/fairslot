@@ -63,18 +63,17 @@ describe("accessible W1 screens", () => {
     await user.click(screen.getByRole("radio", { name: /Try instantly/ }));
     await user.click(screen.getByRole("button", { name: "Continue" }));
     await user.click(
-      await screen.findByRole("button", { name: "Run booking" }),
+      await screen.findByRole("button", { name: "Confirm booking" }),
     );
     await waitFor(() =>
       expect(
         screen.getAllByRole("heading", {
           name: "Mock chain booking confirmed",
         }),
-      ).toHaveLength(2),
+      ).toHaveLength(1),
     );
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Mock chain booking confirmed",
-    );
+    expect(screen.getAllByRole("status").some((node) =>
+      node.textContent?.includes("Mock chain booking confirmed"))).toBe(true);
   });
   it("keeps the selected offer and its signed hash after choosing a wallet", async () => {
     const user = userEvent.setup();

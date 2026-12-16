@@ -53,31 +53,6 @@ pre {
   color: var(--warning);
   font-size: 14px;
 }
-.step-list {
-  list-style: none;
-  padding: 0;
-  margin: 20px 0;
-}
-.step-list li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 48px;
-  color: var(--text-muted);
-}
-.step-list li.current {
-  color: var(--text);
-  font-weight: 650;
-}
-.step-list li.done {
-  color: var(--success);
-}
-.step-list small {
-  margin-left: auto;
-  color: var(--text-muted);
-  font-weight: 400;
-  font-size: 13px;
-}
 .step-mark {
   width: 26px;
   height: 26px;
@@ -124,6 +99,60 @@ pre {
   min-height: 44px;
   cursor: pointer;
   font-weight: 600;
+}
+.layout:has(.confirm-page) {
+  display: block;
+  max-width: 1200px;
+}
+.confirm-page { min-width: 0; }
+.confirm-page .lead { margin-bottom: 16px; }
+.confirm-page .back-link { margin-bottom: 8px; }
+.confirm-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(320px, .8fr);
+  grid-template-areas: "checks progress" "summary progress"; align-items: start; gap: 0 24px; }
+.confirm-check-card { grid-area: checks; }
+.confirm-summary { grid-area: summary; }
+.confirm-side { grid-area: progress; min-width: 0; }
+.confirm-progress-card { position: sticky; top: 16px; }
+.confirm-action { display: grid; gap: 4px; margin: 0 0 20px; }
+.confirm-action .button { width: 100%; min-height: 50px; }
+.confirm-action small { color: var(--text-muted); text-align: center; }
+.confirm-live-status { margin: 6px 0; font-size: 14px; color: var(--text-secondary); }
+.confirm-steps, .confirm-checks { list-style: none; padding: 0; margin: 12px 0 0; }
+.confirm-step { display: flex; gap: 12px; align-items: center; min-height: 57px;
+  border-top: 1px solid var(--border); color: var(--text-muted); }
+.confirm-step strong { display: block; font-size: 14px; font-weight: 600; }
+.confirm-step small { display: block; font-size: 12px; color: var(--text-muted); }
+.confirm-step.is-active, .confirm-step.is-done { color: var(--brand); }
+.confirm-step.is-skipped { color: var(--text-secondary); }
+.confirm-step.is-failed { color: var(--danger); }
+.confirm-step .step-mark { width: 27px; height: 27px; font-size: 12px; font-weight: 700; }
+.confirm-check-card h2 { margin: 0; }
+.confirm-checks { margin-bottom: 8px; }
+.confirm-checks li { display: flex; align-items: center; gap: 12px; min-height: 48px;
+  border-top: 1px solid var(--border); font-size: 14px; }
+.confirm-checks li > span:first-child { width: 24px; height: 24px; flex: none; display: grid;
+  place-items: center; border: 1px solid currentColor; border-radius: 50%; font-weight: 700; }
+.confirm-checks .is-passed { color: var(--success); }
+.confirm-checks .is-failed { color: var(--danger); }
+.confirm-checks .is-checking { color: var(--text-muted); }
+.confirm-checks li small { display: block; color: var(--text-muted); font-size: 12px; }
+.confirm-summary .summary-head h2 { margin-top: 8px; }
+.confirm-summary .summary-list { margin-top: 10px; }
+.confirm-summary .fine-print { margin-bottom: 0; }
+.confirm-summary .mono-copy code { min-width: 0; overflow-wrap: anywhere; }
+.confirm-failure { margin: 0 0 16px; padding: 14px; border: 1px solid var(--danger);
+  border-radius: var(--radius-control); background: var(--danger-subtle); }
+.confirm-failure p { margin: 0 0 10px; color: var(--danger); font-size: 14px; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .layout:has(.confirm-page) { padding: 16px 16px 110px; }
+  .confirm-grid { display: grid; grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "checks" "progress" "summary"; gap: 0; }
+  .confirm-progress-card { position: static; }
+  .confirm-action { position: fixed; z-index: 10; left: 0; right: 0; bottom: 0;
+    margin: 0; padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+    background: var(--surface); border-top: 1px solid var(--border);
+    box-shadow: 0 -8px 24px #17203314; }
+  .confirm-action small { display: none; }
 }
 .w2-label {
   font-size: 12px;

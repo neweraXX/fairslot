@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { navigate } from "../router";
 import { createLiveFlowDependencies } from "../lib/flows/live";
 import { exportDemoWalletKey } from "../lib/wallet/demo";
@@ -36,15 +36,6 @@ export function useAppController() {
     chain.setRecord(record);
     chain.setState(record.state === 1 ? "FUNDED" : "unknown");
   });
-  useEffect(() => booking.setFlow({ step: "idle" }), [route]);
-  useEffect(() => {
-    if (booking.flow.step !== "failed" || booking.flow.reason !== "SlotTaken") return;
-    setSlotTaken(true);
-    setSlotTakenRoom(booking.selected?.room ?? null);
-    booking.setSelected(null);
-    void offers.refresh();
-    navigate("");
-  }, [booking.flow.step, booking.flow.reason]);
   const cancel = useCancelController(route, walletState.wallet, booking.setFlow, () => {
     chain.setState("CUSTOMER_CANCELLED");
   });
@@ -59,6 +50,7 @@ export function useAppController() {
     opener.current = document.activeElement as HTMLElement | null;
     accepted.current = false;
     booking.setSelected(slot);
+    booking.setFlow({ step: "idle" });
     setDialogOpen(true);
   };
   const connect = async (choice: WalletChoiceValue) => {

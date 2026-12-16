@@ -1,0 +1,25 @@
+.step-list {
+  list-style: none;
+  padding: 0;
+  margin: 20px 0;
+}
+.step-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  color: var(--text-muted);
+}
+.step-list li.current {
+  color: var(--text);
+  font-weight: 650;
+}
+.step-list li.done {
+  color: var(--success);
+}
+.step-list small {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-weight: 400;
+  font-size: 13px;
+}
