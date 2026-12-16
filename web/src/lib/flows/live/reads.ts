@@ -1,11 +1,34 @@
 // On-chain reads used by the booking and cancel flows (viem public client).
-import { encodeAbiParameters, keccak256, type Address, type Hex } from "viem";
+import { encodeAbiParameters, keccak256, parseAbiItem, type AbiEvent, type Address, type Hex } from "viem";
 import bookAbi from "@sdk/abi/FairSlotBook.json" with { type: "json" };
 import tokenAbi from "@sdk/abi/FairSlotToken.json" with { type: "json" };
 import { publicClient } from "../../chain";
 import { config } from "../../../config";
 import type { BookingInput } from "../types";
 import { randomNonce } from "./shared";
+
+const ratedEvent = parseAbiItem(
+  "event Rated(bytes32 indexed bookingId, address indexed shop, address indexed owner, " +
+  "uint8 stars, bytes32 commentHash, bool shopCancelled)",
+) as AbiEvent;
+
+/** Read the matching on-chain event. An unavailable log leaves the rating unknown. */
+export async function readRatedStars(id: Hex, latest: bigint): Promise<number | null> {
+  const minimum = config.deployBlock ?? 0n;
+  let high = latest;
+  while (high >= minimum) {
+    const low = high > 9_999n ? high - 9_999n : 0n;
+    const fromBlock = low > minimum ? low : minimum;
+    const logs = await publicClient.getLogs({
+      address: config.book, event: ratedEvent, args: { bookingId: id }, fromBlock, toBlock: high,
+    });
+    const stars = (logs.at(-1)?.args as { stars?: number } | undefined)?.stars;
+    if (stars !== undefined && Number(stars) >= 1 && Number(stars) <= 5) return Number(stars);
+    if (fromBlock === 0n || fromBlock === minimum) return null;
+    high = fromBlock - 1n;
+  }
+  return null;
+}
 
 async function readBook<T>(functionName: string, args: readonly unknown[]) {
   return (await publicClient.readContract({

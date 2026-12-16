@@ -8,6 +8,7 @@ import { useWallet } from "./useWallet";
 import { useLatestBlock } from "./useLatestBlock";
 import { useBookingController } from "./useBookingController";
 import { useCancelController } from "./useCancelController";
+import { useRateController } from "./useRateController";
 import { sampleSlots } from "../ui/sampleSlots";
 import type { Slot } from "../ui/format";
 import type { WalletChoiceValue } from "../components/WalletChoice";
@@ -40,6 +41,7 @@ export function useAppController() {
     chain.setState("CUSTOMER_CANCELLED");
     chain.refresh();
   });
+  const rate = useRateController(route, walletState.wallet, chain.record, chain.refresh);
   const copy = async (value: string) => {
     await navigator.clipboard?.writeText(value);
     setCopied(value);
@@ -68,6 +70,7 @@ export function useAppController() {
     chain,
     booking,
     cancel,
+    rate,
     copy,
     begin,
     connect,

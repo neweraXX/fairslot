@@ -1,5 +1,6 @@
 import { CancelEvidence } from "../components/CancelEvidence";
 import { CancelProgress } from "../components/CancelProgress";
+import { RatingPanel, type RatingPanelProps } from "../components/RatingPanel";
 import { ManageBooking, type ManageBookingProps } from "./ManageBooking";
 import type { FlowState } from "../lib/flows/types";
 import { navigate } from "../router";
@@ -10,6 +11,8 @@ export interface ManageBookingPageProps extends ManageBookingProps {
   onCheck: () => void;
   requestedAt?: number | null;
   bookedAt?: bigint | null;
+  rating?: Pick<RatingPanelProps, "flow" | "stars" | "comment" | "onStars" | "onComment" |
+    "onSubmit" | "onCheck" | "ratedStars">;
 }
 
 export function ManageBookingPage(props: ManageBookingPageProps) {
@@ -28,5 +31,8 @@ export function ManageBookingPage(props: ManageBookingPageProps) {
       evidence={flow.evidence} copied={copied} onCopy={onCopy}
       bookingId={props.id as `0x${string}`}
       bookedAt={props.bookedAt} requestedAt={props.requestedAt} />}
+    {props.rating && <RatingPanel {...props.rating} id={props.id as `0x${string}`}
+      record={props.record} state={props.state} timestamp={props.latestTimestamp}
+      blockNumber={props.blockNumber} wallet={props.wallet} copied={copied} onCopy={onCopy} />}
   </section>;
 }
