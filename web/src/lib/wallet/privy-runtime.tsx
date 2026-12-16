@@ -50,7 +50,11 @@ function Bridge({ onReady, onError }: {
     const address = embedded.address as Address;
     const signer = fromSignFunction(address, async (normalized) => {
       try {
-        const result = await signRef.current(normalized as Parameters<typeof signTypedData>[0], { address });
+        const result = await signRef.current(normalized as Parameters<typeof signTypedData>[0], {
+          address,
+          // One click on "Confirm booking" is the consent; the app already showed every detail.
+          uiOptions: { showWalletUIs: false },
+        });
         return result.signature as `0x${string}`;
       } catch (cause) {
         if (isPrivyExit(cause)) throw new UserRejected();

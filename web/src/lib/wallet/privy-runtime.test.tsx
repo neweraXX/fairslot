@@ -51,7 +51,9 @@ describe("Privy runtime bridge", () => {
     expect(wallet.kind).toBe("privy");
     expect(wallet.address).toBe(account.address);
     await expect(wallet.signer.signTypedData(typed)).resolves.toMatch(/^0x/);
-    expect(sdk.sign).toHaveBeenCalledWith(expect.any(Object), { address: account.address });
+    expect(sdk.sign).toHaveBeenCalledWith(expect.any(Object), {
+      address: account.address, uiOptions: { showWalletUIs: false },
+    });
     wallet.disconnect();
     await waitFor(() => expect(sdk.logout).toHaveBeenCalledOnce());
   });
