@@ -5,6 +5,9 @@ import { privateKeyToAccount } from "viem/accounts";
 import { OfferService } from "./offers.js";
 import { BOOK_TYPES, domainBook } from "../sdk/typed.js";
 import { JsonRpcClient } from "../sdk/rpc.js";
+import { DEMO_OFFER_POLICY } from "../sdk/offer-policy.js";
+import { verifyOffer } from "../sdk/offer-check.js";
+import { keccak256, toBytes } from "viem";
 
 const shop = privateKeyToAccount(`0x${"00".repeat(31)}02` as Hex);
 const relayKey = `0x${"00".repeat(31)}01` as Hex;
@@ -22,7 +25,7 @@ function service(options: { enabled?: boolean; feeBps?: number; key?: Hex; block
     } else throw new Error(`Unexpected RPC ${request.method}`);
     return new Response(JSON.stringify({ jsonrpc: "2.0", id: request.id, result }));
   });
-  const instance = new OfferService({ enabled: options.enabled ?? true, privateKey: options.key ?? (`0x${"00".repeat(31)}02` as Hex), relayPrivateKey: relayKey, book, chainId: 688689, feeBps: options.feeBps ?? 125, cacheTtlMs: 60_000, rpc, nowSeconds: () => fixedNow });
+  const instance = new OfferService({ enabled: options.enabled ?? true, privateKey: options.key ?? (`0x${"00".repeat(31)}02` as Hex), relayPrivateKey: relayKey, book, chainId: 688689, feeBps: options.feeBps ?? DEMO_OFFER_POLICY.feeBps, cacheTtlMs: 60_000, rpc, nowSeconds: () => fixedNow });
   return { instance, get slotReads() { return slotReads; } };
 }
 
@@ -81,4 +84,22 @@ test("offers reject noninteger fee configuration", () => {
 });
 test("offers require a demo signing key distinct from the relay key", () => {
   assert.throws(() => service({ key: relayKey }), /ShopKeyMustDifferFromRelayKey/);
+});
+
+test("every offer the relay signs with the shared policy passes the web-side verifyOffer check", async () => {
+  const { instance } = service();
+  const { offers } = await instance.getManifest();
+  assert.ok(offers.length > 0);
+  const config = {
+    book,
+    shop: shop.address,
+    resources: DEMO_OFFER_POLICY.resources.map((name) => keccak256(toBytes(name))),
+    deposit: DEMO_OFFER_POLICY.deposit,
+    feeBps: DEMO_OFFER_POLICY.feeBps,
+  };
+  for (const row of offers) {
+    const offer = Object.fromEntries(Object.entries(row.offer).map(([k, v]) => [k, ["start", "end", "deposit", "cancelBy", "offerId", "expiry"].includes(k) ? BigInt(String(v)) : v])) as never;
+    const errors = await verifyOffer({ offer, shopSignature: row.shopSignature, config, latestBlock: { timestamp: fixedNow } });
+    assert.deepEqual(errors, [], `offer ${String(row.offer.offerId)} rejected`);
+  }
 });

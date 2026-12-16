@@ -5,6 +5,7 @@ import { JsonRpcClient } from "../sdk/rpc.js";
 import { quoteFees } from "../sdk/fees.js";
 import { RelayEngine, type LedgerRow, type RelayAdapter } from "./engine.js";
 import { createRelayHttpServer } from "./http.js";
+import { DEMO_OFFER_POLICY } from "../sdk/offer-policy.js";
 import { OfferService } from "./offers.js";
 
 function requiredEnvironment(name: string): string {
@@ -157,7 +158,7 @@ const offerService = offersEnabled ? new OfferService({
   relayPrivateKey,
   book: requiredEnvironment("OFFERS_BOOK_ADDRESS") as Address,
   chainId,
-  feeBps: Number(process.env.OFFERS_FEE_BPS ?? "125"),
+  feeBps: Number(process.env.OFFERS_FEE_BPS ?? DEMO_OFFER_POLICY.feeBps),
   cacheTtlMs: Number(process.env.OFFERS_CACHE_TTL_MS ?? "60000"),
   rpc,
 }) : undefined;

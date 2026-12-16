@@ -80,7 +80,7 @@ describe("published boundary evidence", () => {
   });
 });
 
-const measurement = readFileSync("../_ref/evidence-copy/measure-2026-12-10T09-03-54-703Z.md", "utf8");
+const measurement = readFileSync("../evidence/measure-2026-12-10T09-03-54-703Z.md", "utf8");
 describe("the Judge measurement is sourced from the cold-run table", () => {
   for (const value of [
     "611793000000001", "506968000000000", "485968000000000",

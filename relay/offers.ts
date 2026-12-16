@@ -3,15 +3,16 @@ import { privateKeyToAccount } from "viem/accounts";
 import { BOOK_TYPES, domainBook, type Offer } from "../sdk/typed.js";
 import bookAbi from "../sdk/abi/FairSlotBook.json" with { type: "json" };
 import { JsonRpcClient } from "../sdk/rpc.js";
+import { DEMO_OFFER_POLICY } from "../sdk/offer-policy.js";
 
 export interface OfferManifestRow { offer: Record<string, string | number>; shopSignature: Hex; resourceName: string }
 export interface OffersConfig {
   enabled: boolean; privateKey: Hex; relayPrivateKey: Hex; book: Address; chainId: number;
   feeBps: number; cacheTtlMs: number; rpc: JsonRpcClient; nowSeconds?: () => bigint;
 }
-const SLOT_LEN = 1800n;
-const DEPOSIT = 5_000_000n;
-const RESOURCES = ["room-1", "room-2", "room-3", "room-4"] as const;
+const SLOT_LEN = DEMO_OFFER_POLICY.slotSeconds;
+const DEPOSIT = DEMO_OFFER_POLICY.deposit;
+const RESOURCES = DEMO_OFFER_POLICY.resources;
 
 function slotKey(shop: Address, resourceId: Hex, start: bigint): Hex {
   return keccak256(encodeAbiParameters([
