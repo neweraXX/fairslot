@@ -19,6 +19,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install root packages (web imports ../sdk, which resolves viem from the repo root)
+        run: npm ci --ignore-scripts
       - name: Install and test web
         working-directory: web
         run: |
