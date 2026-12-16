@@ -1,7 +1,8 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Mail, WalletCards, Zap } from "lucide-react";
 import { Button, RadioGroup, RadioItem } from "./ui";
 import type { DiscoveredWallet } from "../lib/wallet/eip6963";
+import { isOriginError, isPrivyNetworkError } from "../lib/wallet/privy";
 
 export type WalletChoiceValue =
   | { kind: "email" }
@@ -26,6 +27,7 @@ function availableChoices(wallets: DiscoveredWallet[], emailAvailable: boolean):
 
 export function walletErrorMessage(error: unknown): string {
   const named = error as { name?: string; code?: number } | null;
+  if (isOriginError(error)) return "Email login is not enabled for this site yet.";
   if (named?.name === "UserRejected" || Number(named?.code) === 4001) {
     return "You declined the connection. Try again or pick another option.";
   }
@@ -51,12 +53,15 @@ function ChoiceCard({ choice }: { choice: Choice }) {
 }
 
 export function WalletChoice({ wallets, emailAvailable = false, onConnect, onBack,
-  onBusyChange, continueVariant = "primary", showBack = true }: {
+  onBusyChange, continueVariant = "primary", showBack = true, emailState = "idle",
+  onEmailPrepare }: {
   wallets: DiscoveredWallet[];
   emailAvailable?: boolean;
+  emailState?: "idle" | "loading" | "ready" | "origin" | "load-error";
+  onEmailPrepare?: () => void;
   onConnect: (choice: WalletChoiceValue) => Promise<void>;
   onBack: () => void;
-  onBusyChange?: (busy: boolean) => void;
+  onBusyChange?: (busy: boolean, choice?: WalletChoiceValue) => void;
   continueVariant?: "primary" | "secondary";
   showBack?: boolean;
 }) {
@@ -65,6 +70,7 @@ export function WalletChoice({ wallets, emailAvailable = false, onConnect, onBac
   const [phase, setPhase] = useState<"idle" | "connecting" | "error">("idle");
   const [error, setError] = useState("");
   const connecting = useRef(false);
+  useEffect(() => { onEmailPrepare?.(); }, [onEmailPrepare]);
   const value = choices.some((choice) => choice.id === selected)
     ? selected : choices.length === 1 ? choices[0]!.id : "";
   const active = choices.find((choice) => choice.id === value);
@@ -72,18 +78,19 @@ export function WalletChoice({ wallets, emailAvailable = false, onConnect, onBac
   const continueToWallet = async () => {
     if (!active || connecting.current) return;
     connecting.current = true;
-    onBusyChange?.(true);
+    onBusyChange?.(true, active.value);
     setPhase("connecting");
     setError("");
     try {
       await onConnect(active.value);
       setPhase("idle");
     } catch (cause) {
-      setError(walletErrorMessage(cause));
+      setError(active.value.kind === "email" && (isOriginError(cause) || isPrivyNetworkError(cause))
+        ? "" : walletErrorMessage(cause));
       setPhase("error");
     } finally {
       connecting.current = false;
-      onBusyChange?.(false);
+      onBusyChange?.(false, active.value);
     }
   };
 
@@ -96,6 +103,14 @@ export function WalletChoice({ wallets, emailAvailable = false, onConnect, onBac
       }}>
       {choices.map((choice) => <ChoiceCard key={choice.id} choice={choice} />)}
     </RadioGroup>
+    {emailState === "loading" && phase !== "connecting" &&
+      <p className="wallet-status" role="status">Loading email login…</p>}
+    {emailState === "origin" && !error && phase !== "connecting" && <p className="wallet-error" role="alert">
+      Email login is not enabled for this site yet.
+    </p>}
+    {emailState === "load-error" && !error && phase !== "connecting" && <p className="wallet-error" role="alert">
+      Email login could not load. Choose another option.
+    </p>}
     {phase === "connecting" && <p className="wallet-status" role="status">
       Connecting to {active?.title}…
     </p>}

@@ -15,6 +15,8 @@ export interface ManageBookingProps {
   blockNumber?: bigint | null; wallet: WalletConnection | null; id: string;
   onCopy: (value: string) => void; copied: string; onCancelled: () => void;
   onRefresh?: () => void; wallets?: DiscoveredWallet[];
+  emailAvailable?: boolean; onEmailPrepare?: () => void;
+  emailState?: "idle" | "loading" | "ready" | "origin" | "load-error";
   connect?: (choice: WalletChoiceValue) => Promise<void>; flow?: FlowState;
 }
 
@@ -102,7 +104,10 @@ export function ManageBooking(props: ManageBookingProps) {
       <Button variant="secondary" onClick={props.onRefresh}>Refresh</Button></div>}
     {!wallet && record && <section className="manage-wallet"><h3>
       Connect the wallet that made this booking to manage it</h3>
-      {props.connect && <WalletChoice wallets={props.wallets ?? []} onConnect={props.connect}
+      {props.connect && <WalletChoice wallets={props.wallets ?? []}
+        emailAvailable={props.emailAvailable} onEmailPrepare={props.onEmailPrepare}
+        emailState={props.emailState}
+        onConnect={props.connect}
         onBack={() => undefined} continueVariant="secondary" showBack={false} />}</section>}
     {wallet && record && !ownerMatches && <p className="manage-notice">
       This booking belongs to another wallet.</p>}

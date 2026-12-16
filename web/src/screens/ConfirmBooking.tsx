@@ -20,6 +20,8 @@ export interface ConfirmBookingProps {
   slot: Slot; sessionKeyAddress: Address | null; copied: string;
   onCopy: (value: string) => void; wallet: WalletConnection | null;
   wallets: DiscoveredWallet[]; connect: (choice: WalletChoiceValue) => Promise<void>;
+  emailAvailable?: boolean; onEmailPrepare?: () => void;
+  emailState?: "idle" | "loading" | "ready" | "origin" | "load-error";
   flow: FlowState; onRun: () => void; onCheck: () => void;
   onDisconnect: () => void; onStartAgain: () => void; bookingRecord: BookingRecord | null;
   checkOffer?: typeof verifyRelayOffer;
@@ -89,7 +91,9 @@ export function ConfirmBooking(props: ConfirmBookingProps) {
           {wallet && !broadcast && <Button variant="ghost" onClick={props.onDisconnect}>Disconnect</Button>}
         </Card>
         {!wallet && !broadcast && <Card><h2>Choose a wallet</h2>
-          <WalletChoice wallets={props.wallets} onConnect={props.connect} onBack={pickAnother}
+          <WalletChoice wallets={props.wallets} emailAvailable={props.emailAvailable}
+            emailState={props.emailState}
+            onEmailPrepare={props.onEmailPrepare} onConnect={props.connect} onBack={pickAnother}
             continueVariant="secondary" showBack={false} />
         </Card>}
         {result}

@@ -76,8 +76,31 @@ describe("wallet choice", () => {
     expect(connect).toHaveBeenCalledTimes(2);
   });
 
+  it("keeps email available after a recoverable login error", async () => {
+    const user = userEvent.setup();
+    const connect = vi.fn().mockRejectedValue(new Error("invalid_credentials"));
+    render(<WalletChoice wallets={[]} emailAvailable onConnect={connect} onBack={vi.fn()} />);
+    await user.click(screen.getByRole("radio", { name: /Continue with email/ }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not connect. Try again.");
+    expect(screen.getByRole("radio", { name: /Continue with email/ })).toBeInTheDocument();
+  });
+
   it("allows email only when explicitly available", () => {
     render(<WalletChoice wallets={[]} emailAvailable onConnect={vi.fn()} onBack={vi.fn()} />);
     expect(screen.getByRole("radio", { name: /Continue with email/ })).toBeInTheDocument();
+  });
+
+  it.each([
+    ["origin", "Email login is not enabled for this site yet."],
+    ["load-error", "Email login could not load. Choose another option."],
+  ] as const)("hides email after %s and keeps demo usable", async (state, message) => {
+    const connect = vi.fn().mockResolvedValue(undefined);
+    const user = userEvent.setup();
+    render(<WalletChoice wallets={[]} emailState={state} onConnect={connect} onBack={vi.fn()} />);
+    expect(screen.queryByRole("radio", { name: /Continue with email/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(message);
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(connect).toHaveBeenCalledWith({ kind: "demo" });
   });
 });

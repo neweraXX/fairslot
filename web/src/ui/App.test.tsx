@@ -1,9 +1,14 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App } from "./App";
 import { fakeChain } from "../mock/fakeChain";
 import { fakeRelay } from "../mock/fakeRelay";
+vi.mock("../lib/wallet/privy", () => ({
+  loadPrivy: async () => ({ PrivyRuntime: ({ children }: { children: React.ReactNode }) => children }),
+  isOriginError: () => false,
+  isPrivyNetworkError: () => false,
+}));
 afterEach(() => {
   cleanup();
   fakeChain.reset();
