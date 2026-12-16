@@ -108,7 +108,7 @@ Expected: `# pass` for every test and `Checked 7 evidence records; 0 failed.` Th
 - Fee attribution is limited by the public RPC (no trace); see section 4.
 - The 1.3 mPROS reservation per cycle is about 3.3x the real fee.
 - The demo wallet keeps its key in the browser's local storage and is for testnet only.
-- Rating UI and Privy email login are not part of the live demo yet.
+- The rating screen and Privy email login are in the live demo. Rating is only possible after a booking's end time, and the on-chain rating transaction has not been exercised from the browser yet; email login has been loaded in the browser but its sign-in is not yet covered by recorded evidence.
 
 ## 9. License and merge
 
