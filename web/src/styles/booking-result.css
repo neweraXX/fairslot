@@ -122,6 +122,8 @@
   border-bottom: 1px solid var(--border);
 }
 .result-technical .collapsible-trigger {
+  display: flex;
+  align-items: center;
   width: 100%;
   min-height: 50px;
   justify-content: space-between;

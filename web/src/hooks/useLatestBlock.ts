@@ -20,6 +20,8 @@ export function useLatestBlock(
   const [state, setState] = useState("unknown");
   const [record, setRecord] = useState<BookingRecord | null>(null);
   const [timestamp, setTimestamp] = useState<bigint | null>(null);
+  const [blockNumber, setBlockNumber] = useState<bigint | null>(null);
+  const [revision, setRevision] = useState(0);
 
   useEffect(() => {
     if (route.name !== "booking") return;
@@ -33,18 +35,21 @@ export function useLatestBlock(
         if (cancelled) return;
         setRecord(booking);
         setTimestamp(block.timestamp);
+        setBlockNumber(block.number);
         setState(bookingStates[booking.state] ?? "unknown");
       })
       .catch(() => {
         if (cancelled) return;
         setRecord(null);
         setTimestamp(null);
+        setBlockNumber(null);
         setState("unknown");
       });
     return () => {
       cancelled = true;
     };
-  }, [route, wallet]);
+  }, [route, wallet, revision]);
 
-  return { state, record, timestamp, setState, setRecord };
+  return { state, record, timestamp, blockNumber, setState, setRecord,
+    refresh: () => setRevision((value) => value + 1) };
 }

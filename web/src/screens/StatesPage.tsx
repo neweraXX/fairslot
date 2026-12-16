@@ -1,6 +1,7 @@
 import { Button, Card } from "../components/ui";
 import { States, fixtureStates } from "./States";
 import { navigate } from "../router";
+import { ManageBookingShowcase } from "./ManageBookingShowcase";
 
 export function StatesPage({
   state,
@@ -9,6 +10,7 @@ export function StatesPage({
   state: string;
   headingRef: (node: HTMLHeadingElement | null) => void;
 }) {
+  if (state.startsWith("manage-")) return <ManageBookingShowcase mode={state} />;
   return (
     <section className="full-column">
       <button className="back-link" onClick={() => navigate("")}>Back to shop</button>
