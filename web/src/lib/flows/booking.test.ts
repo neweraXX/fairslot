@@ -233,8 +233,9 @@ describe("runBooking", () => {
     expect(rpc.prepareBook).not.toHaveBeenCalled();
   });
 
-  it("stops when relay activation is still pending", async () => {
+  it("waits for a pending activation and then stops if it never confirms", async () => {
     const { deps, rpc } = makeDependencies();
+    deps.activationWait = { intervalMs: 1_000, timeoutMs: 3_000, sleep: async () => undefined };
     deps.relay.activate = vi.fn(async () => ({ status: "pending" }));
     deps.relay.activation = vi.fn(async () => ({ status: "pending" }));
     const result = await runBooking(deps, makeInput(), () => undefined);

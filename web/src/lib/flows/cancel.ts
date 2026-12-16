@@ -21,7 +21,7 @@ async function prepareCancellation(deps: FlowDependencies, input: CancelInput, o
   if (record.owner.toLowerCase() !== input.owner.address.toLowerCase()) throw new Error("WrongBookingOwner");
   if (deps.accountAddress().toLowerCase() !== input.owner.address.toLowerCase()) throw new Error("AccountChanged");
   if (head.timestamp >= record.cancelBy) throw new Error("CancellationDeadlinePassed");
-  await ensureSessionKey(deps, input.sessionKey);
+  await ensureSessionKey(deps, input.sessionKey, deps.activationWait);
   const before = await deps.rpc.tokenBalanceAt(input.owner.address, head.number);
   const nonce = await deps.rpc.bookNonce(input.owner.address);
   const signature = await deps.rpc.prepareCancel(input, nonce);

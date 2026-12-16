@@ -35,7 +35,7 @@ export async function runBooking(
     if ((await deps.rpc.slotState(input.offer)) !== 0n) throw new Error("SlotTaken");
 
     emit(onStep, { step: "ensuringSessionKey" });
-    await ensureSessionKey(deps, input.sessionKey);
+    await ensureSessionKey(deps, input.sessionKey, deps.activationWait);
     assertCurrentAccount(deps, input);
 
     const [balance, allowance, bookNonce, claimNonce] = await Promise.all([

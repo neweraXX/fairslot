@@ -147,6 +147,8 @@ export interface FlowDependencies {
     expectedAction: EvidenceContext["expectedAction"],
   ): Promise<EvidenceContext>;
   accountAddress(): Address;
+  /** Optional override of how long to wait for the session-key activation (tests use a fast one). */
+  activationWait?: { intervalMs: number; timeoutMs: number; sleep: (ms: number) => Promise<void> };
 }
 
 export type StepListener = (state: FlowState) => void;
