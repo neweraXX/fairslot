@@ -1,4 +1,3 @@
-import { CalendarDays } from "lucide-react";
 import type { FlowState, BookingRecord } from "../lib/flows/types";
 import type { WalletConnection } from "../lib/wallet/types";
 import { heldDeposit, type Slot } from "../ui/format";
@@ -10,6 +9,7 @@ interface ShopProps {
   slots: Slot[];
   loading: boolean;
   relayError: boolean;
+  onRefresh?: () => void | Promise<void>;
   onBegin: (slot: Slot) => void;
   confirmed: boolean;
   resultSlot: Slot;
@@ -21,10 +21,10 @@ interface ShopProps {
 }
 
 export function Shop(props: ShopProps) {
-  return <>
+  return <div className="shop-screen">
     <ShopMain {...props} />
-    <ShopAside {...props} />
-  </>;
+    {props.confirmed && <ShopAside {...props} />}
+  </div>;
 }
 
 function ShopAside({ confirmed, flow, wallet, resultSlot, bookingRecord, onCopy, copied }: ShopProps) {
@@ -39,10 +39,6 @@ function ShopAside({ confirmed, flow, wallet, resultSlot, bookingRecord, onCopy,
       copied={copied}
       mock
       depositHeld={heldDeposit(bookingRecord)}
-    /> : <div className="empty-booking">
-      <CalendarDays size={24} />
-      <p>Your booking details will appear here.</p>
-      <span>Your details stay here as you reserve.</span>
-    </div>}
+    /> : null}
   </aside>;
 }

@@ -77,6 +77,7 @@ function buildRouteProps(model: AppModel) {
       slots: offers.slots,
       loading: offers.loadingOffers,
       relayError: offers.relayError,
+      onRefresh: offers.refresh,
       onBegin: model.begin,
       confirmed: model.confirmed,
       resultSlot: currentSlot,
