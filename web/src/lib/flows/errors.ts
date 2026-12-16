@@ -14,6 +14,9 @@ export function classifyFlowError(error: unknown): FlowState {
     [/OfferExpired/, "OfferExpired"],
     [/SlotTaken/, "SlotTaken"],
     [/AccountChanged/, "AccountChanged"],
+    [/RatingNotAllowed/, "RatingNotAllowed"],
+    [/AlreadyRated/, "AlreadyRated"],
+    [/CommentTooLong/, "CommentTooLong"],
   ];
   const match = failures.find(([pattern]) => pattern.test(message));
   return { step: "failed", reason: match?.[1] ?? "UNKNOWN", message };

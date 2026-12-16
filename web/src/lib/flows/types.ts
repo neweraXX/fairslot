@@ -29,7 +29,10 @@ export type FlowFailure =
   | "UNKNOWN"
   | "OfferExpired"
   | "SlotTaken"
-  | "AccountChanged";
+  | "AccountChanged"
+  | "RatingNotAllowed"
+  | "AlreadyRated"
+  | "CommentTooLong";
 
 export interface FlowState {
   step: BookingStage;
@@ -98,6 +101,9 @@ export interface BookingRpc {
   prepareCancel(input: CancelInput, nonce: bigint): Promise<Hex>;
   preflightCancel(input: CancelInput, signature: Hex): Promise<void>;
   sendCancel(input: CancelInput, signature: Hex): Promise<Hex>;
+  prepareRate(input: RateInput, nonce: bigint, commentHash: Hex): Promise<Hex>;
+  preflightRate(input: RateInput, signature: Hex): Promise<void>;
+  sendRate(input: RateInput, signature: Hex): Promise<Hex>;
   tokenBalanceAt(owner: Address, block: bigint): Promise<bigint>;
 }
 
@@ -126,6 +132,17 @@ export interface BookingRecord {
   state: number;
   cancelBy: bigint;
   amount: bigint;
+  end?: bigint;
+  rated?: boolean;
+  shop?: Address;
+}
+
+export interface RateInput {
+  bookingId: Hex;
+  owner: TypedSigner;
+  sessionKey: LocalAccount;
+  stars: number;
+  comment?: string;
 }
 
 export interface CancelInput {

@@ -98,6 +98,7 @@ export class FakeChainTransactions extends FakeChainCalls {
   ): void {
     if (name === "book") return this.applyBook(args, logs);
     if (name === "cancel") return this.applyCancel(args, logs);
+    if (name === "rate") return this.applyRate(args, logs);
     throw new Error(`UnsupportedBookWrite:${name}`);
   }
 
@@ -177,6 +178,25 @@ export class FakeChainTransactions extends FakeChainCalls {
     logs.push(buildEventLog(bookAbi, "CustomerCancelled", {
       bookingId,
       owner: booking.owner,
+    }));
+  }
+
+  private applyRate(args: unknown[], logs: FakeTx["logs"]): void {
+    const action = args[0] as Record<string, unknown>;
+    const bookingId = String(action.bookingId).toLowerCase();
+    const booking = this.bookings.get(bookingId);
+    if (!booking) throw new Error("WrongState");
+    if (booking.rated) throw new Error("AlreadyRated");
+    const shopCancelled = booking.state === 3;
+    if (!shopCancelled && booking.state !== 1 && booking.state !== 4) throw new Error("WrongState");
+    if (!shopCancelled && this.timestamp < booking.end) throw new Error("TooEarly");
+    const stars = Number(action.stars);
+    if (stars < 1 || stars > 5) throw new Error("BadStars");
+    booking.rated = true;
+    this.used.add(`${booking.owner.toLowerCase()}:${action.nonce}`);
+    logs.push(buildEventLog(bookAbi, "Rated", {
+      bookingId, shop: booking.shop, owner: booking.owner, stars,
+      commentHash: action.commentHash, shopCancelled,
     }));
   }
 }

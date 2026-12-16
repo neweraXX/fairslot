@@ -21,6 +21,7 @@ export interface FakeBooking {
   cancelBy: bigint;
   deposit: bigint;
   feeBps: number;
+  rated?: boolean;
 }
 
 export interface FakeTx {

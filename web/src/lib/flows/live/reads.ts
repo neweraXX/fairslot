@@ -53,13 +53,19 @@ function normalizeBooking(result: unknown) {
         owner: result[1] as Address,
         cancelBy: result[6] as bigint,
         deposit: result[7] as bigint,
+        end: result[5] as bigint,
+        rated: result[9] as boolean,
+        shop: result[2] as Address,
       }
-    : (result as Record<string, bigint | Address>);
+    : (result as Record<string, bigint | Address | boolean>);
   return {
     state: Number(row.state),
     owner: row.owner as Address,
     cancelBy: BigInt(row.cancelBy),
     amount: BigInt(row.deposit),
+    end: BigInt(row.end),
+    rated: Boolean(row.rated),
+    shop: row.shop as Address,
   };
 }
 

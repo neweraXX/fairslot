@@ -17,6 +17,15 @@ const tokenCode = "0x6002600055" as Hex;
 const word = (value: string) => value.replace(/^0x/, "").toLowerCase().padStart(64, "0");
 const eventTopic = keccak256(toBytes("Booked(bytes32,address,address,bytes32,uint64,uint64,uint256,uint16,address)"));
 const transferTopic = keccak256(toBytes("Transfer(address,address,uint256)"));
+const ratedTopic = keccak256(toBytes("Rated(bytes32,address,address,uint8,bytes32,bool)"));
+const commentHash = keccak256(toBytes("café 🌟"));
+
+function ratedLog(stars = 5, cancelled = false) {
+  return { address: book,
+    topics: [ratedTopic, bookingId, `0x${word(shop)}` as Hex, `0x${word(owner)}` as Hex],
+    data: encodeAbiParameters([{ type: "uint8" }, { type: "bytes32" }, { type: "bool" }],
+      [stars, commentHash, cancelled]) };
+}
 
 function bookedLog(emitAddress = book, eventOwner = owner, eventBookingId = bookingId, deposit = 5_000_000n) {
   return { address: emitAddress, topics: [eventTopic, eventBookingId, `0x${word(eventOwner)}` as Hex, `0x${word(shop)}` as Hex], data: encodeAbiParameters([
@@ -62,6 +71,22 @@ test("validates canonical transaction hashes and Book/Token event evidence", asy
   assert.equal(evidence.transactionIndex, 2);
   assert.equal(evidence.reservationUpperBoundWei, (21_000n * 1_000_000_000n).toString());
   assert.equal(evidence.payerField, "designated sponsor (tx field)");
+});
+test("matches every Rated field and invalidates a wrong expected value", async () => {
+  const ratedContext: EvidenceContext = { ...context,
+    expectedAction: { eventName: "Rated", bookingId, owner, shop,
+      stars: 5, commentHash, shopCancelled: false } };
+  const rpc = mock({ logs: [ratedLog()] });
+  const matched = await buildEvidence(rpc, hash, ratedContext);
+  assert.equal(matched.eventStatus, "MATCHED");
+  for (const [field, value] of Object.entries({ stars: 4,
+    commentHash: `0x${"00".repeat(32)}` as Hex, shopCancelled: true })) {
+    const changed = { ...ratedContext, expectedAction: {
+      ...ratedContext.expectedAction, [field]: value } };
+    const evidence = await buildEvidence(rpc, hash, changed);
+    assert.equal(evidence.eventStatus, "INVALID");
+    assert.ok(evidence.eventErrors.some((error) => error.includes(field)));
+  }
 });
 test("evidence classifies a sponsor decline when K lost exactly gasUsed × effectiveGasPrice", async () => {
   const evidence = await buildEvidence(mock({ receiptStatus: "0x0", beforeBalance: "0x1319718a5100", afterBalance: "0x100", nonceBefore: "0x1", nonceAfter: "0x2" }), hash, context);

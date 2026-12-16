@@ -3,6 +3,7 @@ import { getOffers } from "../lib/relay";
 import { createLiveFlowDependencies } from "../lib/flows/live";
 import { runBooking } from "../lib/flows/booking";
 import { runCancel } from "../lib/flows/cancel";
+import { runRate } from "../lib/flows/rate";
 import { fakeChain } from "./fakeChain";
 import { fakeRelay } from "./fakeRelay";
 import { config } from "../config";
@@ -70,6 +71,18 @@ async function bookOnce() {
 afterEach(reset);
 
 describe("fake JSON-RPC contract behavior", () => {
+  it("rates a funded booking through the live 0x53 adapter after end", async () => {
+    const booked = await bookOnce();
+    if (!booked.result.bookingId) throw new Error("BookingIdUnavailable");
+    const record = await booked.deps.rpc.readBooking(booked.result.bookingId);
+    fakeChain.timestamp = record.end!;
+    const rated = await runRate({ ...booked.deps, storage }, {
+      bookingId: booked.result.bookingId, owner: booked.input.owner,
+      sessionKey: key, stars: 5, comment: " café 🌟 ",
+    }, () => undefined);
+    expect(rated.step).toBe("confirmed");
+    expect((await booked.deps.rpc.readBooking(booked.result.bookingId)).rated).toBe(true);
+  });
   it("returns the configured Pharos chain id", async () => {
     expect(await rpc("eth_chainId")).toBe(`0x${config.chainId.toString(16)}`);
   });

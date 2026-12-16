@@ -24,7 +24,7 @@ export class FakeChainCalls extends FakeChainState {
     const abi = to === config.book.toLowerCase() ? bookAbi : tokenAbi;
     const decoded = decodeFunctionData({ abi, data } as never);
     const args = decoded.args as unknown[];
-    if (["book", "cancel", "claimFor"].includes(decoded.functionName)) {
+    if (["book", "cancel", "rate", "claimFor"].includes(decoded.functionName)) {
       return "0x";
     }
     return to === config.book.toLowerCase()
@@ -97,7 +97,7 @@ export class FakeChainCalls extends FakeChainState {
       row.cancelBy,
       row.deposit,
       row.feeBps,
-      false,
+      Boolean(row.rated),
     ];
   }
 }

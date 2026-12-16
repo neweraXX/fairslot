@@ -7,6 +7,7 @@ import { activate, activationStatus, challenge } from "../relay";
 import type { FlowDependencies } from "./types";
 import { createBookingSteps } from "./live/booking";
 import { createCancelSteps } from "./live/cancel";
+import { createRateSteps } from "./live/rate";
 import { buildEvidenceContext, verifyOfferAgainstConfig } from "./live/context";
 import { readDecodedEvents } from "./live/events";
 import { createReads } from "./live/reads";
@@ -22,6 +23,7 @@ export function createLiveFlowDependencies(
       ...reads,
       ...createBookingSteps(reads),
       ...createCancelSteps(reads),
+      ...createRateSteps(reads),
       receipt: readDecodedEvents,
       evidence: (hash: Hex, context: EvidenceContext) =>
         buildEvidence(rpc, hash, context),

@@ -1,6 +1,5 @@
-import { decodeEventLog, keccak256, type Address, type Hex } from "viem";
-import bookAbi from "./abi/FairSlotBook.json" with { type: "json" };
-import tokenAbi from "./abi/FairSlotToken.json" with { type: "json" };
+import { keccak256, type Address, type Hex } from "viem";
+import { compareEvents, decodeLogs } from "./evidence-events.js";
 import { classifyTx, type Classification, type ClassificationResult } from "./classify.js";
 import { JsonRpcClient } from "./rpc.js";
 
@@ -17,6 +16,9 @@ export interface EvidenceContext {
     transferFrom?: Address;
     transferTo?: Address;
     transferAmount?: bigint;
+    stars?: number;
+    commentHash?: Hex;
+    shopCancelled?: boolean;
   };
   expectedBookCodeHash: Hex;
   expectedTokenCodeHash: Hex;
@@ -80,52 +82,6 @@ async function readBalance(rpc: JsonRpcClient, method: string, params: unknown[]
 async function readTokenBalance(rpc: JsonRpcClient, token: Address, owner: Address, block: Hex): Promise<bigint> {
   const data = `0x70a08231${addressWord(owner)}` as Hex;
   return BigInt(await rpc.call<Hex>("eth_call", [{ to: token, data }, block]));
-}
-function decodeLogs(receipt: RpcReceipt, context: EvidenceContext): TxEvidence["events"] {
-  if (!receipt.logs) return null;
-  const decoded: NonNullable<TxEvidence["events"]> = [];
-  for (const log of receipt.logs) {
-    try {
-      if (log.address.toLowerCase() === context.book.toLowerCase()) {
-        const parsed = decodeEventLog({ abi: bookAbi as never, data: log.data, topics: log.topics as never, strict: false } as never) as { eventName?: string; args?: unknown };
-        if (parsed.eventName) decoded.push({ address: log.address, name: parsed.eventName, args: (parsed.args ?? {}) as Record<string, unknown> });
-      } else if (log.address.toLowerCase() === context.token.toLowerCase()) {
-        const parsed = decodeEventLog({ abi: tokenAbi as never, data: log.data, topics: log.topics as never, strict: false } as never) as { eventName?: string; args?: unknown };
-        if (parsed.eventName) decoded.push({ address: log.address, name: parsed.eventName, args: (parsed.args ?? {}) as Record<string, unknown> });
-      }
-    } catch { /* Ignore unrelated or malformed logs; expected event checks report missing evidence. */ }
-  }
-  return decoded;
-}
-function compareEvents(events: TxEvidence["events"], context: EvidenceContext): string[] {
-  if (!events) return ["receipt logs unavailable"];
-  const expected = context.expectedAction;
-  const errors: string[] = [];
-  if (expected.eventName) {
-    const event = events.find((item) => item.name === expected.eventName);
-    if (!event) errors.push(`missing expected ${expected.eventName} event from configured Book`);
-    else {
-      const args = event.args;
-      if (expected.owner && String(args.owner).toLowerCase() !== expected.owner.toLowerCase()) errors.push("event owner mismatch");
-      if (expected.bookingId && String(args.bookingId).toLowerCase() !== expected.bookingId.toLowerCase()) errors.push("event bookingId mismatch");
-      if (expected.shop && String(args.shop).toLowerCase() !== expected.shop.toLowerCase()) errors.push("event shop mismatch");
-      if (expected.amount !== undefined) {
-        const value = expected.eventName === "Settled" ? BigInt(String(args.shopAmount ?? -1)) + BigInt(String(args.fee ?? -1)) : BigInt(String(args.amount ?? args.deposit ?? -1));
-        if (value !== expected.amount) errors.push("event amount mismatch");
-      }
-    }
-  }
-  const transferExpected = expected.transferAmount !== undefined || expected.transferFrom !== undefined || expected.transferTo !== undefined;
-  if (transferExpected) {
-    const transfer = events.find((item) => item.name === "Transfer");
-    if (!transfer) errors.push("missing expected Transfer event from configured Token");
-    else {
-      if (expected.transferFrom && String(transfer.args.from).toLowerCase() !== expected.transferFrom.toLowerCase()) errors.push("Transfer from mismatch");
-      if (expected.transferTo && String(transfer.args.to).toLowerCase() !== expected.transferTo.toLowerCase()) errors.push("Transfer to mismatch");
-      if (expected.transferAmount !== undefined && BigInt(String(transfer.args.value)) !== expected.transferAmount) errors.push("Transfer amount mismatch");
-    }
-  }
-  return errors;
 }
 
 export async function buildEvidence(rpc: JsonRpcClient, requestedHash: Hex, contextOrPreflight?: EvidenceContext | unknown, legacyContext?: EvidenceContext): Promise<TxEvidence> {
@@ -211,7 +167,7 @@ export async function buildEvidence(rpc: JsonRpcClient, requestedHash: Hex, cont
   if (context && !tokenCodeHash) reasons.push("Token codeHash unavailable");
   else if (context && tokenCodeHash!.toLowerCase() !== context.expectedTokenCodeHash.toLowerCase()) reasons.push("Token codeHash mismatch");
 
-  const events = context ? decodeLogs(receipt, context) : null;
+  const events = context ? decodeLogs(receipt.logs, context) : null;
   const eventErrors = context ? compareEvents(events, context) : ["event context unavailable"];
   const validityReasons = [...reasons, ...(context ? eventErrors : [])];
   const status = Number(BigInt(receipt.status));
