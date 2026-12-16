@@ -10,6 +10,7 @@ import { useBookingController } from "./useBookingController";
 import { useCancelController } from "./useCancelController";
 import { sampleSlots } from "../ui/sampleSlots";
 import type { Slot } from "../ui/format";
+import type { WalletChoiceValue } from "../components/WalletChoice";
 
 export const isMockBuild = import.meta.env.DEV && import.meta.env.VITE_MOCK === "1";
 
@@ -60,8 +61,11 @@ export function useAppController() {
     booking.setSelected(slot);
     setDialogOpen(true);
   };
-  const connectWallet = (provider: Parameters<typeof walletState.chooseWallet>[0]) =>
-    void walletState.chooseWallet(provider, booking.setFlow);
+  const connect = async (choice: WalletChoiceValue) => {
+    if (choice.kind === "browser") return walletState.chooseWallet(choice.wallet, booking.setFlow);
+    if (choice.kind === "demo") return walletState.chooseDemo();
+    throw Object.assign(new Error("Email connection is unavailable"), { name: "EmailUnavailable" });
+  };
 
   return {
     route,
@@ -73,7 +77,7 @@ export function useAppController() {
     cancel,
     copy,
     begin,
-    connectWallet,
+    connect,
     dialog: {
       open: dialogOpen,
       setOpen: setDialogOpen,

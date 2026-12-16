@@ -6,7 +6,7 @@ import type { BookingRecord, FlowState } from "../lib/flows/types";
 import type { DiscoveredWallet } from "../lib/wallet/eip6963";
 import type { WalletConnection } from "../lib/wallet/types";
 import { BookingResult } from "./BookingResult";
-import { ChooseWallet } from "./ChooseWallet";
+import { WalletChoice, type WalletChoiceValue } from "../components/WalletChoice";
 import { formatTime, heldDeposit, type Slot } from "../ui/format";
 import { config } from "../config";
 import { navigate } from "../router";
@@ -20,8 +20,7 @@ export function ConfirmBooking({
   onCopy,
   wallet,
   wallets,
-  onWallet,
-  onDemo,
+  connect,
   flow,
   mock,
   onRun,
@@ -35,8 +34,7 @@ export function ConfirmBooking({
   onCopy: (value: string) => void;
   wallet: WalletConnection | null;
   wallets: DiscoveredWallet[];
-  onWallet: (wallet: DiscoveredWallet) => void;
-  onDemo: () => void;
+  connect: (choice: WalletChoiceValue) => Promise<void>;
   flow: FlowState;
   mock: boolean;
   onRun: () => void;
@@ -82,7 +80,11 @@ export function ConfirmBooking({
           </div>
         </Card>
         {!wallet ? (
-          <ChooseWallet wallets={wallets} onWallet={onWallet} onDemo={onDemo} />
+          <Card>
+            <h2>How do you want to confirm?</h2>
+            <p className="muted">Connect a wallet to reserve {slot.room}. No FairSlot account is needed.</p>
+            <WalletChoice wallets={wallets} onConnect={connect} onBack={() => navigate("")} />
+          </Card>
         ) : (
           <Card>
             <h2>Booking progress</h2>

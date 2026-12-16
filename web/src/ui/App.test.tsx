@@ -60,7 +60,8 @@ describe("accessible W1 screens", () => {
     await user.click((await screen.findAllByRole("button", { name: /, Treatment room 1/ }))[0]!);
     const reserve = screen.getByRole("button", { name: "Reserve" });
     await user.click(reserve);
-    await user.click(screen.getByRole("button", { name: /Try instantly/ }));
+    await user.click(screen.getByRole("radio", { name: /Try instantly/ }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
     await user.click(
       await screen.findByRole("button", { name: "Run booking" }),
     );
@@ -81,7 +82,8 @@ describe("accessible W1 screens", () => {
     await user.click((await screen.findAllByRole("button", { name: /, Treatment room 1/ }))[0]!);
     const reserve = screen.getByRole("button", { name: "Reserve" });
     await user.click(reserve);
-    await user.click(screen.getByRole("button", { name: /Try instantly/ }));
+    await user.click(screen.getByRole("radio", { name: /Try instantly/ }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
     expect(await screen.findByText(/offerHash/)).toBeInTheDocument();
     expect(screen.queryByText("Illustrative offer")).not.toBeInTheDocument();
   });

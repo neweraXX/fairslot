@@ -1,13 +1,7 @@
-import type { RefObject } from "react";
-import { WalletCards } from "lucide-react";
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-  DialogTrigger,
-} from "./ui";
+import { useState, type RefObject } from "react";
+import { X } from "lucide-react";
+import { Button, Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui";
+import { WalletChoice, type WalletChoiceValue } from "./WalletChoice";
 import type { DiscoveredWallet } from "../lib/wallet/eip6963";
 
 export function WalletDialog({
@@ -17,8 +11,7 @@ export function WalletDialog({
   accepted,
   room,
   wallets,
-  onWallet,
-  onDemo,
+  connect,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -26,46 +19,31 @@ export function WalletDialog({
   accepted: RefObject<boolean>;
   room: string;
   wallets: DiscoveredWallet[];
-  onWallet: (wallet: DiscoveredWallet) => void;
-  onDemo: () => void;
+  connect: (choice: WalletChoiceValue) => Promise<void>;
 }) {
+  const [busy, setBusy] = useState(false);
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger asChild>
-        <button className="dialog-trigger-hidden" aria-hidden="true" tabIndex={-1}>
-          Open
-        </button>
-      </DialogTrigger>
+    <Dialog open={open} onOpenChange={(next) => { if (!busy) onOpenChange(next); }}>
       <DialogContent
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           if (!accepted.current) opener.current?.focus();
         }}
+        onEscapeKeyDown={(event) => {
+          if (busy) event.preventDefault();
+        }}
+        onPointerDownOutside={(event) => {
+          if (busy) event.preventDefault();
+        }}
       >
-        <DialogTitle asChild><h2>Choose how to continue</h2></DialogTitle>
-        <DialogDescription asChild>
-          <p>Connect a wallet to reserve {room}.</p>
-        </DialogDescription>
-        <div className="choice-list">
-          {wallets.map((wallet) => (
-            <Button
-              key={wallet.info.uuid}
-              variant="secondary"
-              className="choice"
-              onClick={() => onWallet(wallet)}
-            >
-              <WalletCards size={20} />
-              <span>Use {wallet.info.name}</span>
-            </Button>
-          ))}
-          <Button variant="secondary" className="choice" onClick={onDemo}>
-            <WalletCards size={20} />
-            <span>Try instantly<small>Demo wallet on this page</small></span>
-          </Button>
-        </div>
-        <p className="fine-print">
-          Demo wallet keys are stored in this browser. Use only on testnet.
-        </p>
+        <Button className="wallet-close" variant="ghost" aria-label="Close" disabled={busy}
+          onClick={() => onOpenChange(false)}>
+          <X size={20} />
+        </Button>
+        <DialogTitle>How do you want to confirm?</DialogTitle>
+        <DialogDescription>Connect a wallet to reserve {room}. No FairSlot account is needed.</DialogDescription>
+        <WalletChoice wallets={wallets} onConnect={connect} onBack={() => onOpenChange(false)}
+          onBusyChange={setBusy} />
       </DialogContent>
     </Dialog>
   );

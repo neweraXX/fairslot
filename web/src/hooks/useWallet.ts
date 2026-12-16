@@ -8,6 +8,14 @@ import type { WalletConnection } from "../lib/wallet/types";
 import { getSessionKey } from "../lib/sessionKey";
 import type { FlowState } from "../lib/flows/types";
 
+function connectionError(cause: unknown): Error {
+  const error = cause as { code?: unknown; name?: string; message?: string } | null;
+  const code = Number(error?.code);
+  const name = code === 4001 ? "UserRejected" : code === 4902 ? "ChainNotAdded"
+    : code === 4100 ? "Unauthorized" : error?.name ?? "UnknownWalletError";
+  return Object.assign(new Error(error?.message ?? name), { name, code });
+}
+
 export function useWallet(onConnected: () => void) {
   const [wallets, setWallets] = useState<DiscoveredWallet[]>([]);
   const [wallet, setWallet] = useState<WalletConnection | null>(null);
@@ -32,21 +40,17 @@ export function useWallet(onConnected: () => void) {
     provider: DiscoveredWallet,
     setFlow: (next: FlowState | ((current: FlowState) => FlowState)) => void,
   ) => {
+    let connection: WalletConnection;
     try {
-      const connection = await connectBrowserWallet(provider, () => {
+      connection = await connectBrowserWallet(provider, () => {
         setFlow((state) => ({ ...state, step: "failed", reason: "AccountChanged" }));
       });
-      setWallet(connection);
-      updateSessionAddress();
-      onConnected();
     } catch (error) {
-      setFlow({
-        step: "failed",
-        reason: Number((error as { code?: number })?.code) === 4001
-          ? "UserRejected"
-          : "UNKNOWN",
-      });
+      throw connectionError(error);
     }
+    setWallet(connection);
+    updateSessionAddress();
+    onConnected();
   };
 
   return {

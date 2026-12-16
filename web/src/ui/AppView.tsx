@@ -24,8 +24,7 @@ export function AppView({ model }: { model: AppModel }) {
         accepted={model.dialog.accepted}
         room={model.booking.selected?.room ?? "this time"}
         wallets={model.walletState.wallets}
-        onWallet={model.connectWallet}
-        onDemo={model.walletState.chooseDemo}
+        connect={model.connect}
       />
     </Layout>
   );
@@ -60,8 +59,7 @@ function buildRouteProps(model: AppModel) {
       onCopy: model.copy,
       wallet: walletState.wallet,
       wallets: walletState.wallets,
-      onWallet: model.connectWallet,
-      onDemo: walletState.chooseDemo,
+      connect: model.connect,
       flow: booking.flow,
       mock: isMockBuild,
       onRun: () => void booking.run(),
