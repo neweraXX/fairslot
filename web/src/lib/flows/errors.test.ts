@@ -20,4 +20,12 @@ describe("flow error codes and transaction hashes", () => {
   it("recognizes a standalone 4001 wallet code", () => {
     expect(classifyFlowError(new Error("Wallet error 4001")).reason).toBe("UserRejected");
   });
+  it("carries the transaction hash of a failure after broadcast in the state", () => {
+    const hash = `0x${"c".repeat(64)}`;
+    expect(classifyFlowError(new Error(`TIMEOUT:${hash}`))).toMatchObject({ reason: "TIMEOUT", hash });
+    expect(classifyFlowError(new Error(`SPONSOR_DECLINED:${hash}`))).toMatchObject({ hash });
+  });
+  it("has no hash on a failure before broadcast", () => {
+    expect(classifyFlowError(new Error("SlotTaken"))).not.toHaveProperty("hash");
+  });
 });

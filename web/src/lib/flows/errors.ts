@@ -19,7 +19,9 @@ export function classifyFlowError(error: unknown): FlowState {
     [/CommentTooLong/, "CommentTooLong"],
   ];
   const match = failures.find(([pattern]) => pattern.test(message));
-  return { step: "failed", reason: match?.[1] ?? "UNKNOWN", message };
+  // A failure after broadcast carries the transaction hash ("CODE:0x...") so the UI can show and re-check it.
+  const hash = /0x[0-9a-fA-F]{64}/.exec(message)?.[0] as `0x${string}` | undefined;
+  return { step: "failed", reason: match?.[1] ?? "UNKNOWN", message, ...(hash ? { hash } : {}) };
 }
 
 function errorMessage(error: unknown): string {
