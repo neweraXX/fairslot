@@ -36,6 +36,7 @@ export type FlowFailure =
 
 export interface FlowState {
   step: BookingStage;
+  skipped?: ("claim" | "permit")[];
   hash?: Hex;
   bookingId?: Hex;
   reason?: FlowFailure;
@@ -89,6 +90,7 @@ export interface BookingRpc {
     input: BookingInput,
     needsPermit: boolean,
     nonce: bigint,
+    onSignature: (step: "permit" | "bookIntent") => void,
   ): Promise<PermitBundle>;
   sendBook(input: BookingInput, permit: PermitBundle): Promise<Hex>;
   preflight(hashless: {

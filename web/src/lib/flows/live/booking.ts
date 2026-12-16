@@ -69,7 +69,14 @@ export function createBookingSteps(reads: Reads) {
       return sent.hash;
     },
 
-    async prepareBook(input: BookingInput, needsPermit: boolean, nonce: bigint) {
+    async prepareBook(
+      input: BookingInput,
+      needsPermit: boolean,
+      nonce: bigint,
+      onSignature: (step: "permit" | "bookIntent") => void,
+    ) {
+      if (needsPermit) onSignature("permit");
+      const permit = needsPermit ? await signPermit(input, reads) : { ...noPermit };
       const intent = {
         offerHash: hashOffer(input.offer),
         owner: input.owner.address,
@@ -77,8 +84,8 @@ export function createBookingSteps(reads: Reads) {
         nonce,
         deadline: nowPlusOneHour(),
       };
+      onSignature("bookIntent");
       const ownerSignature = await signatures.bookIntent(input.owner, config.chainId, intent);
-      const permit = needsPermit ? await signPermit(input, reads) : { ...noPermit };
       permit.callData = calldata.book({
         offer: input.offer,
         shopSignature: input.shopSignature,

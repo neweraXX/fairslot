@@ -52,8 +52,16 @@ export async function resumeBooking(
   emit(onStep, { step: "confirming", hash: pending.hash });
   try {
     const receipt = await deps.rpc.receipt(pending.hash);
-    if (!receipt) return { step: "confirming", hash: pending.hash };
-    if (receipt.status !== "success") throw new Error("APPROVED_APP_REVERT");
+    if (!receipt) return emit(onStep, {
+      step: "failed", reason: "UNKNOWN", hash: pending.hash,
+    });
+    if (receipt.status !== "success") {
+      const context = await deps.evidenceContext(pending.owner, {
+        eventName: "Booked", owner: pending.owner,
+      });
+      const evidence = await deps.rpc.evidence(pending.hash, context);
+      throw new Error(evidence.classifier ?? "UNKNOWN");
+    }
     const event = receipt.events.find((entry) => entry.name === "Booked");
     const bookingId = event?.args.bookingId as `0x${string}` | undefined;
     const owner = event?.args.owner as string | undefined;

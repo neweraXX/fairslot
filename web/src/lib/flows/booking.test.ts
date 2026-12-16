@@ -350,7 +350,7 @@ describe("resumeBooking", () => {
     const result = await resumeBooking(deps, input, () => undefined);
 
     expect(restored?.hash).toBe(hash);
-    expect(result).toMatchObject({ step: "confirming", hash });
+    expect(result).toMatchObject({ step: "failed", reason: "UNKNOWN", hash });
     expect(rpc.sendBook).not.toHaveBeenCalled();
   });
 });
