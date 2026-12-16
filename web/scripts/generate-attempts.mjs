@@ -126,9 +126,11 @@ const manifest = {
   unbroadcast: [{
     id: "preflight-unactivated-sender",
     action: "preflight (not broadcast)",
-    input: `from ${liveBoundary.preflight.input.from}, to ${liveBoundary.preflight.input.to}, data ${liveBoundary.preflight.input.data}, value ${liveBoundary.preflight.input.value}`,
+    input: ["from", "to", "data", "value"]
+      .map((key) => `${key} ${liveBoundary.preflight.input[key]}`).join(", "),
     block: "read at run time, 2026-12-15T12:43Z",
-    decision: `${liveBoundary.preflight.decision}: ${liveBoundary.preflight.reasons.map((reason) => reason.split(":")[0]).join(", ")}`,
+    decision: `${liveBoundary.preflight.decision}: `
+      + liveBoundary.preflight.reasons.map((reason) => reason.split(":")[0]).join(", "),
     broadcast: "not broadcast",
   }],
   unbroadcastEvidence: "1 recorded (evidence/boundary-2026-12-15T12-43-47-657Z.json)",

@@ -45,7 +45,8 @@ describe("Judge view", () => {
   });
   it("labels recorded data before a chain read", async () => {
     renderView();
-    expect(await screen.findAllByText("not re-read")).toHaveLength(manifest.attempts.length + manifest.boundary.length + 2);
+    const rows = manifest.attempts.length + manifest.boundary.length + 2;
+    expect(await screen.findAllByText("not re-read")).toHaveLength(rows);
   });
   it("shows both real receipt hashes", async () => {
     renderView();
@@ -63,7 +64,8 @@ describe("Judge view", () => {
   it("shows a current VALID result after a re-read", async () => {
     renderView();
     await userEvent.click(await screen.findByRole("button", { name: "Re-read from chain" }));
-    expect(await screen.findAllByText("VALID")).toHaveLength(manifest.attempts.length + manifest.boundary.length + 2);
+    const rows = manifest.attempts.length + manifest.boundary.length + 2;
+    expect(await screen.findAllByText("VALID")).toHaveLength(rows);
   });
   it("keeps the evidence command and source available", () => {
     renderView();
