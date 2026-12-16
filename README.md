@@ -10,11 +10,11 @@ The TypeScript code has three modules:
 
 ## Build and offline tests
 
-Everything runs in Docker with Node 22, so nothing is installed on the host. `npm ci` needs the network once; the build and test steps run fully offline.
+Everything runs in Docker with Node 22, so nothing is installed on the host. `npm ci` and the first `npm run build` need the network (the build downloads the Solidity compiler once and caches it in `.home/`); after that, the tests run fully offline.
 
 ```sh
 docker run --rm -v "$PWD":/work -w /work node:22-bookworm npm ci
-docker run --rm --network none -v "$PWD":/work -w /work node:22-bookworm npm run build
+docker run --rm -v "$PWD":/work -w /work node:22-bookworm npm run build
 docker run --rm --network none -v "$PWD":/work -w /work node:22-bookworm npm test
 docker run --rm --network none -v "$PWD":/work -w /work node:22-bookworm bash ./forge.sh test
 ```
