@@ -32,6 +32,7 @@ jobs:
         working-directory: web
         run: npm run build
         env:
+          VITE_COMMIT_SHA: ${{ github.sha }}
           VITE_RELAY_URL: ${{ vars.VITE_RELAY_URL }}
           VITE_SHOP_ADDRESS: ${{ vars.VITE_SHOP_ADDRESS }}
           VITE_DEPLOY_BLOCK: ${{ vars.VITE_DEPLOY_BLOCK }}

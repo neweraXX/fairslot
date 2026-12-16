@@ -27,7 +27,7 @@ describe("accessible W1 screens", () => {
     location.hash = "#/judge";
     await waitFor(() =>
       expect(
-        screen.getByRole("heading", { name: "Transaction evidence" }),
+        screen.getByRole("heading", { name: "Evidence" }),
       ).toHaveFocus(),
     );
   });

@@ -2,6 +2,55 @@
 .statistics-page h2 {
   margin: 30px 0 12px;
 }
+.evidence-page {
+  max-width: 1060px;
+  min-width: 0;
+}
+.evidence-page .lead {
+  max-width: 780px;
+}
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 18px 0 26px;
+}
+.metric-card {
+  min-width: 0;
+}
+.metric-card h2 {
+  font-size: 16px;
+  margin: 0 0 12px;
+}
+.metric-value {
+  display: inline-block;
+  font-size: clamp(28px, 3vw, 42px);
+  letter-spacing: -.04em;
+  line-height: 1.15;
+}
+.metric-unit {
+  margin-left: 6px;
+}
+.metric-source {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.metric-source a {
+  font-size: 12px;
+}
+.metric-branch + .metric-branch {
+  border-top: 1px solid var(--border);
+  margin-top: 10px;
+  padding-top: 10px;
+}
+.metric-branch > span {
+  display: block;
+  font-size: 13px;
+  text-transform: capitalize;
+  color: var(--text-secondary);
+}
 .evidence-page .fine-print,
 .statistics-page .fine-print {
   overflow-wrap: anywhere;
@@ -37,6 +86,15 @@
 .receipt-pair h3 {
   margin-top: 0;
 }
+.receipt-card .result-copy-field,
+.boundary-card .result-copy-field,
+.attempt-list .result-copy-field {
+  margin-bottom: 4px;
+}
+.replay-state {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
 .evidence-facts {
   margin: 0 0 16px;
 }
@@ -63,9 +121,14 @@
   border-radius: var(--radius-card);
   background: var(--surface);
 }
+.diagram-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
 .flow-diagram svg {
   display: block;
   width: 100%;
+  min-width: 760px;
   height: auto;
 }
 .flow-diagram figcaption {
@@ -75,49 +138,41 @@
 .diagram-hint {
   display: none;
 }
-.table-scroll {
-  max-width: 100%;
-  overflow-x: auto;
-}
-.evidence-page table {
-  border-collapse: collapse;
-  width: 100%;
-  background: var(--surface);
-}
-.evidence-page th,
-.evidence-page td {
-  padding: 10px;
-  text-align: left;
-  border: 1px solid var(--border);
-}
-.command-line {
-  display: block;
-  padding: 16px;
-  background: var(--surface-strong);
-  color: var(--on-strong);
-  overflow-wrap: anywhere;
-}
 .attempt-list {
-  padding-left: 22px;
-}
-.attempt-list li {
-  padding: 5px 0;
-}
-.attempt-facts {
+  list-style: none;
+  padding: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2px 16px;
-  font-size: 14px;
+  gap: 14px;
 }
-.attempt-facts div {
+.attempt-list li {
   min-width: 0;
 }
-.attempt-facts dt {
-  color: var(--text-secondary);
+.attempt-list h3,
+.boundary-card h4 {
+  margin: 0 0 8px;
 }
-.attempt-facts dd {
-  margin: 0;
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 16px;
+}
+.filter-row .button {
+  min-height: 36px;
+}
+.reproduce-card .result-copy-value code {
+  white-space: normal;
+  overflow: visible;
   overflow-wrap: anywhere;
+}
+.evidence-footer {
+  border-top: 1px solid var(--border);
+  padding: 24px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
 }
 .boundary-grid {
   display: grid;
@@ -148,26 +203,24 @@
   margin: 0;
 }
 @media (max-width: 760px) {
+  .metric-grid,
+  .attempt-list {
+    grid-template-columns: 1fr;
+  }
   .receipt-pair {
     grid-template-columns: 1fr;
   }
   .boundary-grid {
     grid-template-columns: 1fr;
   }
-  .attempt-facts {
-    grid-template-columns: 1fr;
-  }
-  .flow-diagram {
-    overflow-x: auto;
-  }
-  .flow-diagram svg {
-    width: 660px;
-    max-width: none;
-  }
   .diagram-hint {
     display: block;
     margin: 0 0 10px;
     font-size: 14px;
     color: var(--text-secondary);
+  }
+  .evidence-footer {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }

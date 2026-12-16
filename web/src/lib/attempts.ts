@@ -89,6 +89,7 @@ export interface Replay {
   tokenBefore: string | null;
   tokenAfter: string | null;
   reason: string;
+  syncedBlock?: number;
 }
 
 export async function loadAttempts(): Promise<AttemptsManifest> {
@@ -146,7 +147,7 @@ export async function replayAttempt(attempt: Attempt): Promise<Replay> {
       payer: tx.payer, ...sender, gasUsed: BigInt(receipt.gasUsed),
       effectiveGasPrice: BigInt(receipt.effectiveGasPrice) });
     return { validity: mismatch ? "INVALID" : "VALID", classifier: classifier.classification,
-      status: receipt.status, feeWei: feeWei.toString(),
+      status: receipt.status, feeWei: feeWei.toString(), syncedBlock: Number(block.number),
       ownerBefore: before.toString(), ownerAfter: after.toString(),
       tokenBefore: tokenBefore.toString(), tokenAfter: tokenAfter.toString(),
       reason: mismatch ? "Recorded fixture differs from current chain data." :
@@ -190,7 +191,8 @@ export async function replayBoundary(attempt: BoundaryAttempt): Promise<Replay> 
       !same(tx.from, attempt.sender) || !same(tx.payer, attempt.payer) ||
       tx.type !== attempt.type || !same(tx.input.slice(0, 10), attempt.inputSelector);
     return { validity: mismatch ? "INVALID" : "VALID", classifier: "UNKNOWN",
-      status: receipt.status, feeWei: (BigInt(receipt.gasUsed) * BigInt(receipt.effectiveGasPrice)).toString(),
+      status: receipt.status, syncedBlock: Number(block.number),
+      feeWei: (BigInt(receipt.gasUsed) * BigInt(receipt.effectiveGasPrice)).toString(),
       ownerBefore: null, ownerAfter: null, tokenBefore: null, tokenAfter: null,
       reason: mismatch ? "Recorded control differs from current chain." :
         "Transaction, receipt and canonical block match; owner balances not recorded." };
