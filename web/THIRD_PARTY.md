@@ -2,4 +2,6 @@
 
 See [DEPENDENCIES.md](./DEPENDENCIES.md) for every pinned direct package, license, and reason for inclusion.
 
-No Privy package is included in W1; its integration is reserved for W2.
+`@privy-io/react-auth` 3.53.1 is licensed under Apache-2.0. It provides
+email OTP login and the embedded Ethereum wallet. Its source bundle is loaded
+only when a wallet choice is displayed.

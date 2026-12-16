@@ -55,11 +55,12 @@ export function useAppController() {
     booking.setSelected(slot);
     booking.setFlow({ step: "idle" });
     setDialogOpen(true);
+    walletState.prepareEmail();
   };
   const connect = async (choice: WalletChoiceValue) => {
     if (choice.kind === "browser") return walletState.chooseWallet(choice.wallet, booking.setFlow);
     if (choice.kind === "demo") return walletState.chooseDemo();
-    throw Object.assign(new Error("Email connection is unavailable"), { name: "EmailUnavailable" });
+    return walletState.chooseEmail();
   };
 
   return {

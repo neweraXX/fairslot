@@ -7,6 +7,7 @@ All versions are exact pins from `package.json`.
 | react | 19.2.0 | MIT | UI runtime |
 | react-dom | 19.2.0 | MIT | Browser rendering |
 | viem | 2.58.10 | MIT | Atlantic clients, accounts, and transaction types; deduped with SDK |
+| @privy-io/react-auth | 3.53.1 | Apache-2.0 | Lazy email OTP login and embedded EOA signing |
 | @radix-ui/react-dialog | 1.1.15 | MIT | Accessible wallet choice dialog and focus behavior |
 | @radix-ui/react-radio-group | 1.3.8 | MIT | Radio primitive reserved for W2 review input |
 | @radix-ui/react-tabs | 1.1.13 | MIT | Tab primitive reserved for W2 screens |
@@ -31,4 +32,4 @@ All versions are exact pins from `package.json`.
 | @types/react-dom | 19.2.3 | MIT | React DOM TypeScript declarations |
 | playwright | 1.58.0 | Apache-2.0 | Headless browser screenshots and page error/overflow inspection |
 
-No Privy dependency is installed in W1. The web lockfile is `package-lock.json`.
+The web lockfile is `package-lock.json`.

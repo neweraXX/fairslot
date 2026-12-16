@@ -8,7 +8,7 @@ type AppModel = ReturnType<typeof useAppController>;
 
 export function AppView({ model }: { model: AppModel }) {
   const routeProps = buildRouteProps(model);
-  return (
+  const content = (
     <Layout
       demoWallet={model.walletState.wallet?.kind === "demo"}
       exportedKey={model.exportedKey}
@@ -23,10 +23,16 @@ export function AppView({ model }: { model: AppModel }) {
         accepted={model.dialog.accepted}
         room={model.booking.selected?.room ?? "this time"}
         wallets={model.walletState.wallets}
+        emailAvailable={model.walletState.emailAvailable}
+        emailState={model.walletState.emailState}
+        onEmailPrepare={model.walletState.prepareEmail}
         connect={model.connect}
       />
     </Layout>
   );
+  const Runtime = model.walletState.privyModule?.PrivyRuntime;
+  return <>{content}{Runtime && <Runtime onReady={model.walletState.onPrivyReady}
+    onError={model.walletState.handlePrivyError}>{null}</Runtime>}</>;
 }
 
 function buildRouteProps(model: AppModel) {
@@ -46,6 +52,9 @@ function buildRouteProps(model: AppModel) {
       blockNumber: chain.blockNumber,
       wallet: walletState.wallet,
       wallets: walletState.wallets,
+      emailAvailable: walletState.emailAvailable,
+      emailState: walletState.emailState,
+      onEmailPrepare: walletState.prepareEmail,
       connect: model.connect,
       id: route.name === "booking" ? route.id : "",
       onCopy: model.copy,
@@ -73,6 +82,9 @@ function buildRouteProps(model: AppModel) {
       onCopy: model.copy,
       wallet: walletState.wallet,
       wallets: walletState.wallets,
+      emailAvailable: walletState.emailAvailable,
+      emailState: walletState.emailState,
+      onEmailPrepare: walletState.prepareEmail,
       connect: model.connect,
       flow: booking.flow,
       onRun: () => void booking.run(),

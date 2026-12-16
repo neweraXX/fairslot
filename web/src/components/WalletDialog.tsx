@@ -11,6 +11,9 @@ export function WalletDialog({
   accepted,
   room,
   wallets,
+  emailAvailable = false,
+  emailState = "idle",
+  onEmailPrepare,
   connect,
 }: {
   open: boolean;
@@ -19,11 +22,16 @@ export function WalletDialog({
   accepted: RefObject<boolean>;
   room: string;
   wallets: DiscoveredWallet[];
+  emailAvailable?: boolean;
+  emailState?: "idle" | "loading" | "ready" | "origin" | "load-error";
+  onEmailPrepare?: () => void;
   connect: (choice: WalletChoiceValue) => Promise<void>;
 }) {
   const [busy, setBusy] = useState(false);
+  const [emailConnecting, setEmailConnecting] = useState(false);
   return (
-    <Dialog open={open} onOpenChange={(next) => { if (!busy) onOpenChange(next); }}>
+    <Dialog open={open} modal={!emailConnecting}
+      onOpenChange={(next) => { if (!busy) onOpenChange(next); }}>
       <DialogContent
         onCloseAutoFocus={(event) => {
           event.preventDefault();
@@ -42,8 +50,13 @@ export function WalletDialog({
         </Button>
         <DialogTitle>How do you want to confirm?</DialogTitle>
         <DialogDescription>Connect a wallet to reserve {room}. No FairSlot account is needed.</DialogDescription>
-        <WalletChoice wallets={wallets} onConnect={connect} onBack={() => onOpenChange(false)}
-          onBusyChange={setBusy} />
+        {open && <WalletChoice wallets={wallets} emailAvailable={emailAvailable} emailState={emailState}
+          onEmailPrepare={onEmailPrepare}
+          onConnect={connect} onBack={() => onOpenChange(false)}
+          onBusyChange={(next, choice) => {
+            setBusy(next);
+            setEmailConnecting(next && choice?.kind === "email");
+          }} />}
       </DialogContent>
     </Dialog>
   );

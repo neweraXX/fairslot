@@ -7,6 +7,10 @@ import { FairSlotMark } from "./components/FairSlotMark";
 import "./style.css";
 
 const state = new URLSearchParams(location.search).get("state") ?? "unselected";
+const emailAvailable = state === "email";
+const emailState = state === "email-loading" ? "loading"
+  : state === "email-origin" ? "origin"
+    : state === "email-chunk-error" ? "load-error" : "idle";
 const wallets: DiscoveredWallet[] = state === "no-browser" ? [] : [{
   info: { uuid: "preview", name: "MetaMask", icon: "", rdns: "io.metamask" },
   provider: { request: async () => null },
@@ -30,7 +34,8 @@ function Preview() {
     <button ref={reserve} className="button button-primary" onClick={() => setOpen(true)}>Reserve</button>
   </section></main>
     <WalletDialog open={open} onOpenChange={setOpen} opener={reserve} accepted={accepted}
-      room="Treatment room 1" wallets={wallets} connect={connect} />
+      room="Treatment room 1" wallets={wallets} connect={connect}
+      emailAvailable={emailAvailable} emailState={emailState} />
   </div>;
 }
 
