@@ -32,16 +32,16 @@ export function Shop(props: ShopProps) {
 }
 
 function ShopAside({ confirmed, flow, wallet, resultSlot, bookingRecord, onCopy, copied }: ShopProps) {
-  const bookingId = flow.bookingId ?? (`0x${"b".repeat(64)}` as `0x${string}`);
   return <aside className="booking-column">
     <h2>Your booking</h2>
-    {confirmed ? <BookingResult
-      bookingId={bookingId}
+    {confirmed && flow.bookingId ? <BookingResult
+      bookingId={flow.bookingId}
       owner={wallet?.address}
       slot={resultSlot}
       onCopy={onCopy}
       copied={copied}
-      mock
+      evidence={flow.evidence}
+      hash={flow.hash}
       depositHeld={heldDeposit(bookingRecord)}
     /> : null}
   </aside>;

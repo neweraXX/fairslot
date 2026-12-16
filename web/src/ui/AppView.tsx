@@ -2,7 +2,6 @@ import { Layout } from "./Layout";
 import { AppRoutes } from "../screens/AppRoutes";
 import { StatusRegion } from "../components/StatusRegion";
 import { WalletDialog } from "../components/WalletDialog";
-import { isMockBuild } from "../hooks/useAppController";
 import type { useAppController } from "../hooks/useAppController";
 
 type AppModel = ReturnType<typeof useAppController>;
@@ -61,7 +60,6 @@ function buildRouteProps(model: AppModel) {
       wallets: walletState.wallets,
       connect: model.connect,
       flow: booking.flow,
-      mock: isMockBuild,
       onRun: () => void booking.run(),
       onCheck: () => void booking.checkStatus(),
       onStartAgain: () => {

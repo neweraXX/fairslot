@@ -1,6 +1,7 @@
 import { Check, CircleAlert, Minus } from "lucide-react";
 import type { FlowState } from "../lib/flows/types";
 import type { OfferCheck } from "../hooks/useOfferChecks";
+import { hasBookedEvidence } from "../ui/bookingEvidence";
 
 const steps = [
   { label: "Get demo tokens", hint: "Only if your balance is low", stage: "claim" },
@@ -13,6 +14,7 @@ const order = ["idle", "verifyingOffer", "ensuringSessionKey", "claim", "permit"
   "bookIntent", "preflight", "sending", "confirming", "confirmed"];
 
 export function bookingStepStatus(flow: FlowState, stage: string, failedAt = "idle") {
+  if (stage === "confirmed" && flow.step === "confirmed" && !hasBookedEvidence(flow)) return "idle";
   if (flow.skipped?.includes(stage as "claim" | "permit")) return "skipped";
   if (flow.step === "failed") {
     const last = failedAt === "preflight" ? "bookIntent" : failedAt === "confirming" ? "sending"
@@ -36,7 +38,8 @@ export function BookingProgress({ flow, checks, failedAt = "idle" }: {
   const failed = steps.find((step) => bookingStepStatus(flow, step.stage, failedAt) === "failed");
   const status = flow.step === "failed" ? `Booking stopped at ${failed?.label ??
     (failedAt === "ensuringSessionKey" ? "setup" : "offer checks")}`
-    : flow.step === "confirmed" ? "Booking confirmed"
+    : hasBookedEvidence(flow) ? "Booking confirmed"
+      : flow.step === "confirmed" ? "Confirmation unknown"
       : flow.step === "verifyingOffer" ? "Checking offer"
         : flow.step === "ensuringSessionKey" ? "Preparing session key"
     : current ? `${current.label}: ${flow.step === "confirming" ? "waiting for receipt" : "in progress"}`

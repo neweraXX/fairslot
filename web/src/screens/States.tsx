@@ -1,14 +1,16 @@
-import type { Hex } from "viem";
+import type { Address, Hex } from "viem";
 import { Badge, Button } from "../components/ui";
 import { BookingResult } from "./BookingResult";
 import { ManageBooking } from "./ManageBooking";
 import type { Slot } from "../ui/format";
+import type { FlowState } from "../lib/flows/types";
 
 export const fixtureStates = [
   "A-loading", "A-empty", "A-relay-error", "4001", "4100", "4902",
   "429", "503", "preflight-BLOCK", "SPONSOR_DECLINED",
   "APPROVED_APP_REVERT", "TIMEOUT", "UNKNOWN", "slot-taken",
-  "offer-expired", "pending", "confirmed", "FUNDED", "CUSTOMER_CANCELLED",
+  "offer-expired", "pending", "confirmed", "result-missing-evidence",
+  "result-attribution-unknown", "FUNDED", "CUSTOMER_CANCELLED",
   "SHOP_CANCELLED", "SETTLED", "activation-pending", "offer-revoked",
   "permit-expired", "K-lost", "account-changed", "sponsor-out",
   "history-failed", "receipt-missing-event",
@@ -30,6 +32,36 @@ export function failureText(reason: string) {
     AccountChanged: "Wallet account or chain changed. Rebuild the confirmation before continuing.",
   };
   return messages[reason] ?? reason;
+}
+
+const resultBookingId = `0x${"b".repeat(64)}` as Hex;
+const resultHash = `0x${"a".repeat(64)}` as Hex;
+const resultOwner = "0x1111111111111111111111111111111111111111" as Address;
+
+function resultEvidence(state: string, slot: Slot): NonNullable<FlowState["evidence"]> {
+  const missing = state === "result-missing-evidence";
+  return {
+    hash: resultHash, status: 1, validity: "VALID", eventStatus: "MATCHED",
+    blockNumber: "1", blockHash: resultHash, transactionIndex: 0, chainId: 688689,
+    txType: "0x53", to: "0x2222222222222222222222222222222222222222",
+    gasUsed: "21000", gasLimit: "100000", effectiveGasPrice: "1", feeWei: "21000",
+    reservationUpperBoundWei: "100000", balanceScope: "whole_block", snapshotErrors: [],
+    bookCodeHash: resultHash, tokenCodeHash: resultHash, codeHash: resultHash,
+    validityReasons: [], eventErrors: [], outcome: "SUCCESS", classifier: "SUCCESS",
+    classifierReason: "Receipt and booking event matched.",
+    events: [{ name: "Booked", address: "0x2222222222222222222222222222222222222222",
+      args: { bookingId: resultBookingId, owner: resultOwner, start: BigInt(slot.start),
+        end: BigInt(slot.end), cancelBy: BigInt(slot.cancelBy), deposit: 5000000n } }],
+    from: "0x3333333333333333333333333333333333333333",
+    payer: "0x4444444444444444444444444444444444444444",
+    payerField: "designated sponsor (tx field)",
+    feeAttribution: state === "result-attribution-unknown" ? "UNKNOWN" : "INFERRED_FROM_BALANCE",
+    ownerBalanceBefore: missing ? null : "0", ownerBalanceAfter: missing ? null : "0",
+    ownerTokenBalanceBefore: missing ? null : "50000000",
+    ownerTokenBalanceAfter: missing ? null : "45000000",
+    senderBalanceBefore: missing ? null : "1",
+    senderBalanceAfter: missing ? null : "1",
+  };
 }
 
 export function States({ state }: { state: string }) {
@@ -79,17 +111,19 @@ export function States({ state }: { state: string }) {
       </>
     );
   }
-  if (state === "confirmed") {
+  if (["confirmed", "result-missing-evidence", "result-attribution-unknown"].includes(state)) {
     return (
       <>
         <Badge>Fixture · D result</Badge>
         <BookingResult
-          bookingId={`0x${"b".repeat(64)}` as Hex}
-          owner="0x1111111111111111111111111111111111111111"
+          bookingId={resultBookingId}
+          owner={resultOwner}
           slot={slot}
           onCopy={() => undefined}
           copied=""
-          mock
+          evidence={resultEvidence(state, slot)}
+          hash={resultHash}
+          depositHeld="5 sUSD"
         />
       </>
     );

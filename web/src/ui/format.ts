@@ -60,8 +60,30 @@ export const formatTime = (
 export const shortValue = (value: string) =>
   `${value.slice(0, 8)}…${value.slice(-6)}`;
 
+function decimalUnits(value: string | bigint | null | undefined, decimals: number): string {
+  if (value === null || value === undefined) return "unknown";
+  const raw = String(value);
+  if (!/^\d+$/.test(raw)) return "unknown";
+  const digits = BigInt(raw).toString().padStart(decimals + 1, "0");
+  if (decimals === 0) return digits;
+  const whole = digits.slice(0, -decimals);
+  const fraction = digits.slice(-decimals).replace(/0+$/, "");
+  return fraction ? `${whole}.${fraction}` : whole;
+}
+
+export const formatSusd = (value: string | bigint | null | undefined) =>
+  decimalUnits(value, 6);
+
+export const formatPros = (value: string | bigint | null | undefined) =>
+  decimalUnits(value, 18);
+
+export const formatWei = (value: string | bigint | null | undefined) => {
+  const formatted = decimalUnits(value, 0);
+  return formatted === "unknown" ? formatted : `${formatted.replace(/\B(?=(\d{3})+(?!\d))/g, ",")} wei`;
+};
+
 export const heldDeposit = (record: BookingRecord | null) =>
-  record?.state === 1 ? `${Number(record.amount) / 1_000_000} sUSD` : "unknown";
+  record?.state === 1 ? `${formatSusd(record.amount)} sUSD` : "unknown";
 
 export function ownerAddress(value: string | undefined): Address | undefined {
   return value as Address | undefined;

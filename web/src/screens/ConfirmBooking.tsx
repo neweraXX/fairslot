@@ -20,7 +20,7 @@ export interface ConfirmBookingProps {
   slot: Slot; sessionKeyAddress: Address | null; copied: string;
   onCopy: (value: string) => void; wallet: WalletConnection | null;
   wallets: DiscoveredWallet[]; connect: (choice: WalletChoiceValue) => Promise<void>;
-  flow: FlowState; mock: boolean; onRun: () => void; onCheck: () => void;
+  flow: FlowState; onRun: () => void; onCheck: () => void;
   onDisconnect: () => void; onStartAgain: () => void; bookingRecord: BookingRecord | null;
   checkOffer?: typeof verifyRelayOffer;
 }
@@ -68,7 +68,7 @@ export function ConfirmBooking(props: ConfirmBookingProps) {
   const pickAnother = () => navigate("");
   const result = flow.step === "confirmed" && flow.bookingId ? <BookingResult
     bookingId={flow.bookingId} owner={wallet?.address} slot={slot}
-    onCopy={props.onCopy} copied={props.copied} mock={props.mock}
+    onCopy={props.onCopy} copied={props.copied}
     evidence={flow.evidence} hash={flow.hash} depositHeld={heldDeposit(props.bookingRecord)} /> : null;
   return <div className="confirm-page">
     {!broadcast && <button className="back-link" onClick={pickAnother}>Back to available times</button>}
