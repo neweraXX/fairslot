@@ -1,56 +1,32 @@
 import { CancelEvidence } from "../components/CancelEvidence";
-import { ManageBooking } from "./ManageBooking";
-import type { BookingRecord, FlowState } from "../lib/flows/types";
-import type { WalletConnection } from "../lib/wallet/types";
+import { CancelProgress } from "../components/CancelProgress";
+import { ManageBooking, type ManageBookingProps } from "./ManageBooking";
+import type { FlowState } from "../lib/flows/types";
 import { navigate } from "../router";
 
-export function ManageBookingPage({
-  headingRef,
-  state,
-  record,
-  latestTimestamp,
-  wallet,
-  id,
-  onCopy,
-  copied,
-  onCancelled,
-  flow,
-}: {
+export interface ManageBookingPageProps extends ManageBookingProps {
   headingRef: (node: HTMLHeadingElement | null) => void;
-  state: string;
-  record: BookingRecord | null;
-  latestTimestamp: bigint | null;
-  wallet: WalletConnection | null;
-  id: string;
-  onCopy: (value: string) => void;
-  copied: string;
-  onCancelled: () => void;
   flow: FlowState;
-}) {
-  return (
-    <section className="full-column">
-      <button className="back-link" onClick={() => navigate("")}>
-        Back to shop
-      </button>
-      <h1 ref={headingRef} tabIndex={-1}>Manage your booking</h1>
-      <ManageBooking
-        state={state}
-        record={record}
-        latestTimestamp={latestTimestamp}
-        wallet={wallet}
-        id={id}
-        onCopy={onCopy}
-        copied={copied}
-        onCancelled={onCancelled}
-      />
-      {flow.step === "confirmed" && flow.hash && flow.evidence && (
-        <CancelEvidence
-          hash={flow.hash}
-          evidence={flow.evidence}
-          copied={copied}
-          onCopy={onCopy}
-        />
-      )}
-    </section>
-  );
+  onCheck: () => void;
+  requestedAt?: number | null;
+  bookedAt?: bigint | null;
+}
+
+export function ManageBookingPage(props: ManageBookingPageProps) {
+  const { flow, copied, onCopy } = props;
+  const refunded = flow.step === "confirmed" && !!flow.hash && !!flow.evidence &&
+    flow.evidence.events?.some((event) => event.name === "CustomerCancelled");
+  return <section className="full-column manage-page">
+    <button className="back-link" onClick={() => navigate("")}>Back to shop</button>
+    <p className="eyebrow">YOUR RESERVATION</p>
+    <h1 ref={props.headingRef} tabIndex={-1}>Manage your booking</h1>
+    <p className="lead">Review your booking and its latest on-chain status.</p>
+    <ManageBooking {...props} />
+    {!refunded && <CancelProgress flow={flow} copied={copied} onCopy={onCopy}
+      onRetry={props.onCancelled} onCheck={props.onCheck} />}
+    {refunded && flow.hash && flow.evidence && <CancelEvidence hash={flow.hash}
+      evidence={flow.evidence} copied={copied} onCopy={onCopy}
+      bookingId={props.id as `0x${string}`}
+      bookedAt={props.bookedAt} requestedAt={props.requestedAt} />}
+  </section>;
 }

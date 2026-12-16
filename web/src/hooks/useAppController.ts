@@ -27,7 +27,7 @@ export function useAppController() {
   const walletState = useWallet(() => {
     accepted.current = true;
     setDialogOpen(false);
-    navigate("reserve");
+    if (route.name !== "booking") navigate("reserve");
   });
   const chain = useLatestBlock(route, walletState.wallet);
   const booking = useBookingController(walletState.wallet, async (bookingId) => {
@@ -36,8 +36,9 @@ export function useAppController() {
     chain.setRecord(record);
     chain.setState(record.state === 1 ? "FUNDED" : "unknown");
   });
-  const cancel = useCancelController(route, walletState.wallet, booking.setFlow, () => {
+  const cancel = useCancelController(route, walletState.wallet, chain.record, booking.setFlow, () => {
     chain.setState("CUSTOMER_CANCELLED");
+    chain.refresh();
   });
   const copy = async (value: string) => {
     await navigator.clipboard?.writeText(value);

@@ -1,0 +1,82 @@
+.manage-page { max-width: 880px; }
+.app-shell:has(.manage-page) { background: var(--surface); }
+.manage-page .lead { margin-bottom: 22px; }
+.manage-card { padding: 30px; }
+.manage-top, .manage-sync, .manage-stale, .manage-dialog-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.manage-state { display: inline-flex; align-items: center; gap: 7px; }
+.manage-state-funded { color: var(--brand); background: var(--brand-subtle); }
+.manage-state-customer_cancelled, .manage-state-shop_cancelled {
+  color: var(--success); background: var(--success-subtle);
+}
+.manage-chain-note, .manage-sync span { color: var(--text-muted); font-size: 13px; }
+.manage-sync { padding: 20px 0 0; flex-wrap: wrap; }
+.manage-stale {
+  margin: 16px 0 0;
+  padding: 12px 16px;
+  background: var(--warning-subtle);
+  color: var(--warning);
+  border-radius: var(--radius-control);
+  font-size: 14px;
+  font-weight: 600;
+}
+.manage-wallet, .manage-action { margin-top: 22px; border-top: 1px solid var(--border); padding-top: 22px; }
+.manage-wallet h3 { margin: 0 0 12px; font-size: 17px; }
+.manage-wallet .wallet-choice { max-width: 500px; }
+.manage-notice {
+  margin: 22px 0 0;
+  padding: 14px 16px;
+  border-radius: var(--radius-control);
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+}
+.manage-action .button { min-height: 50px; }
+.manage-reason { margin: 8px 0 0; color: var(--text-secondary); font-size: 14px; }
+.manage-action .warning-copy { margin: 8px 0 0; }
+.manage-dialog-actions { justify-content: flex-end; margin-top: 24px; flex-wrap: wrap; }
+.manage-dialog-actions .button { min-height: 48px; }
+.manage-progress h2 { margin: 0; }
+.manage-progress-status { color: var(--brand); }
+.manage-progress-error { color: var(--danger); }
+.manage-stepper, .manage-timeline { list-style: none; padding: 0; margin: 18px 0 0; }
+.manage-stepper li { display: flex; align-items: center; gap: 12px; min-height: 48px;
+  color: var(--text-muted); border-top: 1px solid var(--border); }
+.manage-stepper .is-active { color: var(--brand); font-weight: 650; }
+.manage-stepper .is-done { color: var(--success); }
+.manage-recovery { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
+.manage-timeline { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; }
+.manage-timeline li { position: relative; border-top: 2px solid var(--brand); padding: 20px 12px 0 0;
+  min-width: 0; font-size: 14px; }
+.manage-timeline li::before { content: ""; position: absolute; top: -7px; left: 0; width: 12px; height: 12px;
+  border-radius: 50%; background: var(--brand); }
+.manage-timeline strong, .manage-timeline span { display: block; }
+.manage-timeline span { color: var(--text-secondary); overflow-wrap: anywhere; margin-top: 3px; }
+.manage-result .result-payment { background: var(--brand-subtle); }
+@media (max-width: 600px) {
+  .manage-page .back-link { margin-bottom: 6px; }
+  .manage-page .lead { margin-bottom: 14px; }
+  .manage-card { padding: 18px; display: flex; flex-direction: column; }
+  .manage-card .manage-top { order: 1; }
+  .manage-card .result-highlights { order: 2; margin-top: 14px; gap: 7px; }
+  .manage-card .result-highlights > div { padding: 10px 14px; }
+  .manage-card .result-highlights dd { margin-top: 3px; }
+  .manage-card .manage-action, .manage-card .manage-wallet,
+  .manage-card .manage-notice, .manage-card .manage-stale { order: 3; }
+  .manage-card .result-identifiers { order: 4; padding-top: 0; }
+  .manage-card .manage-sync { order: 5; padding-top: 12px; }
+  .manage-card .manage-action, .manage-card .manage-wallet { margin-top: 16px; padding-top: 16px; }
+  .manage-card .result-copy-field { margin-top: 8px; }
+  .manage-top { align-items: flex-start; }
+  .manage-chain-note { text-align: right; }
+  .manage-sync .button, .manage-stale .button { min-height: 44px; }
+  .manage-action .button, .manage-dialog-actions .button { width: 100%; }
+  .manage-dialog-actions { flex-direction: column; }
+  .manage-timeline { grid-template-columns: 1fr; margin-left: 6px; }
+  .manage-timeline li { border-top: 0; border-left: 2px solid var(--brand);
+    padding: 0 0 22px 20px; }
+  .manage-timeline li::before { top: 4px; left: -7px; }
+}
