@@ -1,0 +1,35 @@
+.rating-panel { margin-top: 22px; padding: 28px 30px; }
+.rating-panel h2 { margin: 0 0 12px; }
+.rating-panel .eyebrow { margin-bottom: 6px; }
+.rating-panel > p { color: var(--text-secondary); }
+.rating-stars { display: flex; gap: 8px; margin: 18px 0 22px; }
+.rating-star { appearance: none; border: 1px solid var(--border); border-radius: var(--radius-control);
+  width: 54px; height: 52px; background: var(--surface); color: var(--text-muted);
+  display: grid; place-items: center; cursor: pointer; }
+.rating-star[data-filled="true"] { color: var(--warning); background: var(--warning-subtle); }
+.rating-star:hover, .rating-star:focus-visible { border-color: var(--brand); }
+.rating-star:focus-visible, .rating-panel textarea:focus-visible {
+  outline: 3px solid var(--focus); outline-offset: 2px; }
+.rating-star .radio-indicator { display: none; }
+.rating-comment { display: block; font-weight: 650; margin-bottom: 8px; }
+.rating-comment span { color: var(--text-muted); font-weight: 400; }
+.rating-panel textarea { display: block; width: 100%; max-width: 100%; padding: 12px 14px;
+  border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface);
+  color: var(--text); font: inherit; resize: vertical; }
+.rating-comment-meta { display: flex; justify-content: space-between; gap: 16px;
+  margin: 8px 0 20px; color: var(--text-muted); font-size: 13px; }
+.rating-comment-meta span:last-child { white-space: nowrap; }
+.rating-panel > .button { min-height: 48px; margin-right: 10px; }
+.rating-progress { border-top: 1px solid var(--border); margin-top: 24px; padding-top: 8px; }
+.rating-progress .button { margin-top: 16px; }
+.rating-result-stars { color: var(--text); font-size: 19px; font-weight: 700; margin: 12px 0 6px; }
+.rating-recorded p:last-child { color: var(--text-secondary); }
+.rating-receipt { border-top: 1px solid var(--border); margin-top: 20px; padding-top: 20px; }
+.rating-receipt > p:not(.rating-result-stars) { color: var(--text-secondary); }
+.rating-receipt .result-explorer { margin-top: 16px; }
+@media (max-width: 600px) {
+  .rating-panel { padding: 20px 18px; margin-top: 16px; }
+  .rating-stars { gap: 5px; }
+  .rating-star { width: 48px; height: 48px; }
+  .rating-panel > .button { width: 100%; margin: 0 0 10px; }
+}

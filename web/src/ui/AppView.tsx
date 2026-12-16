@@ -55,6 +55,15 @@ function buildRouteProps(model: AppModel) {
       onRefresh: chain.refresh,
       requestedAt: model.cancel.requestedAt,
       flow: booking.flow,
+      rating: {
+        flow: model.rate.flow,
+        stars: model.rate.selection.stars,
+        comment: model.rate.selection.comment,
+        onStars: (stars: number) => model.rate.setSelection((value) => ({ ...value, stars })),
+        onComment: (comment: string) => model.rate.setSelection((value) => ({ ...value, comment })),
+        onSubmit: () => void model.rate.run(),
+        onCheck: () => void model.rate.checkStatus(),
+      },
     },
     confirmProps: {
       headingRef: model.bindHeading,

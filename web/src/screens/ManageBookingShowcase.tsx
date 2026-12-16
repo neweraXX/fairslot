@@ -22,6 +22,11 @@ function refundEvidence(): TxEvidence {
 
 export function ManageBookingShowcase({ mode }: { mode: string }) {
   const now = BigInt(Math.floor(Date.now() / 1000));
+  const ratingMode = mode.startsWith("manage-rate-after-") ? mode.slice("manage-rate-after-".length) : null;
+  const ratingFlow: FlowState = ratingMode === "sending" ? { step: "sending" }
+    : ratingMode === "success" ? { step: "confirmed", hash }
+      : ratingMode === "error" ? { step: "failed", reason: "UNKNOWN", hash }
+        : { step: "idle" };
   const refunded = mode === "manage-refunded";
   const disconnected = mode === "manage-disconnected";
   const expired = mode === "manage-expired";
@@ -32,13 +37,19 @@ export function ManageBookingShowcase({ mode }: { mode: string }) {
   } : pending ? { step: "confirming", hash } : { step: "idle" };
   return <ManageBookingPage headingRef={() => undefined}
     state={refunded ? "CUSTOMER_CANCELLED" : "FUNDED"}
-    record={{ owner, state: refunded ? 2 : 1, amount: 5_000_000n,
-      cancelBy: expired ? now - 60n : now + 1800n, end: now + 4800n }}
+    record={{ owner, state: refunded ? 2 : 1, rated: ratingMode === "rated",
+      shop: other, amount: 5_000_000n,
+      cancelBy: expired ? now - 60n : now + 1800n,
+      end: ratingMode === "early" || !ratingMode ? now + 4800n : now - 300n }}
     latestTimestamp={stale ? now - 120n : now}
     blockNumber={34_298_673n}
     wallet={disconnected ? null : mode === "manage-wrong-wallet" ? wrongWallet : wallet}
     wallets={[]} connect={async () => undefined} id={bookingId}
     onCopy={() => undefined} copied="" onCancelled={() => undefined}
     onRefresh={() => undefined} onCheck={() => undefined} flow={flow}
-    bookedAt={now - 900n} requestedAt={Number(now - 30n) * 1000} />;
+    bookedAt={now - 900n} requestedAt={Number(now - 30n) * 1000}
+    rating={ratingMode ? { flow: ratingFlow, stars: ratingMode === "empty" || ratingMode === "early" ? 0 : 4,
+      comment: ratingMode === "selected" ? "A smooth visit." : "",
+      onStars: () => undefined, onComment: () => undefined, onSubmit: () => undefined,
+      onCheck: () => undefined, ratedStars: ratingMode === "rated" ? 4 : undefined } : undefined} />;
 }
