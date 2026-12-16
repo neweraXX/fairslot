@@ -11,9 +11,9 @@ try {
     server.once("error", reject);
     setTimeout(resolve, 3500);
   });
-  for (const state of ["open", "loading", "error", "empty", "booked"]) {
+  for (const state of ["open", "loading", "error", "empty", "booked", "waking", "stale", "taken", "singular"]) {
     for (const [width, height] of [[1440, 900], [390, 844]]) {
-      const page = await browser.newPage({ viewport: { width, height } });
+      const page = await browser.newPage({ viewport: { width, height }, timezoneId: "Asia/Ho_Chi_Minh" });
       page.on("pageerror", (error) => errors.push(`${state}-${width}: ${error.message}`));
       await page.goto(`http://127.0.0.1:5173/shop-preview.html?state=${state}`, { waitUntil: "networkidle" });
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
@@ -38,5 +38,5 @@ try {
   await browser.close();
   server.kill("SIGTERM");
 }
-console.log(JSON.stringify({ screenshots: 10, errors }));
+console.log(JSON.stringify({ screenshots: 18, errors }));
 process.exit(errors.length ? 1 : 0);

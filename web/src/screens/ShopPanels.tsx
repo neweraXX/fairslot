@@ -1,16 +1,15 @@
 import { useEffect, useRef, type KeyboardEvent } from "react";
-import { CalendarDays, Clock3, Coins, RotateCw, Sparkles, Wifi } from "lucide-react";
+import { CalendarDays, Clock3, Coins, Globe2, RotateCw, Sparkles } from "lucide-react";
 import { Badge, Button } from "../components/ui";
+import { FairSlotMark } from "../components/FairSlotMark";
 import { IS_MOCK } from "../config";
-import { bookingTime, dayLabel, shortTime, slotCanReserve, slotKey, type Slot } from "../ui/format";
+import { bookingTime, dayLabel, localTimeZone, shortTime, slotCanReserve, slotKey, type Slot } from "../ui/format";
 
 const roomNames = [1, 2, 3, 4].map((number) => `Treatment room ${number}`);
 
 export function ShopBreadcrumb() {
-  return <div className="shop-heading"><svg className="fairslot-mark" viewBox="0 0 24 24" aria-hidden="true">
-    <rect x="2" y="2" width="20" height="20" rx="6" fill="currentColor" />
-    <path d="m7 12 3.5 3.5L17 8.5" fill="none" stroke="white" strokeWidth="2.4" />
-  </svg><span>FairSlot <span className="shop-heading-divider">/</span> Shop</span></div>;
+  return <div className="shop-heading"><FairSlotMark className="fairslot-mark" />
+    <span>FairSlot <span className="shop-heading-divider">/</span> Shop</span></div>;
 }
 
 export function ShopInfo({ headingRef, loading }: {
@@ -29,15 +28,16 @@ export function ShopInfo({ headingRef, loading }: {
       <p><Coins size={17} /> <span>5 sUSD deposit, refundable</span></p>
       <p><CalendarDays size={17} /> <span>Free cancellation until the time shown for each slot</span></p>
       <p><Sparkles size={17} /> <span>Network fees sponsored</span></p>
-      <p><Wifi size={17} /> <span>{Intl.DateTimeFormat().resolvedOptions().timeZone}</span></p>
+      <p><Globe2 size={17} /> <span>{localTimeZone()}</span></p>
     </div>
     {IS_MOCK && <p className="shop-demo-note">Mock mode · Offers and receipts stay in memory.</p>}
     {loading && <div className="shop-info-skeleton" aria-hidden="true"><span /><span /><span /></div>}
   </div>;
 }
 
-export function RoomPanel({ available, room, loading, relayError, onChoose }: {
-  available: Slot[]; room: string | null; loading: boolean; relayError: boolean; onChoose: (name: string) => void;
+export function RoomPanel({ available, room, loading, known, onChoose }: {
+  available: Slot[]; room: string | null; loading: boolean;
+  known: boolean; onChoose: (name: string) => void;
 }) {
   const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -67,11 +67,11 @@ export function RoomPanel({ available, room, loading, relayError, onChoose }: {
       {roomNames.map((name) => {
         const count = available.filter((slot) => slot.room === name).length;
         return <button key={name} type="button" role="radio" aria-checked={room === name}
-          className={`room-option${room === name ? " is-selected" : ""}`} disabled={!count || loading || relayError}
+          className={`room-option${room === name ? " is-selected" : ""}`} disabled={!count || !known}
           onClick={() => onChoose(name)}>
           <span className="room-option-main"><span className="room-radio" /><strong>{name}</strong></span>
           <span className="room-count">
-            {count ? `${count} ${count === 1 ? "time" : "times"} left` : "Fully booked"}
+            {!known ? "Unknown" : count ? `${count} ${count === 1 ? "time" : "times"} left` : "Fully booked"}
           </span>
         </button>;
       })}
@@ -80,8 +80,10 @@ export function RoomPanel({ available, room, loading, relayError, onChoose }: {
   </div>;
 }
 
-export function TimesPanel({ current, available, loading, relayError, selectedKey, onSelect, onRefresh }: {
+export function TimesPanel({ current, available, loading, relayError, wakingAttempt, headStale,
+  selectedKey, onSelect, onRefresh }: {
   current: Slot[]; available: Slot[]; loading: boolean; relayError: boolean;
+  wakingAttempt: number | null; headStale: boolean;
   selectedKey: string | null; onSelect: (key: string | null) => void; onRefresh?: () => void | Promise<void>;
 }) {
   const gridRef = useRef<HTMLDivElement>(null);
@@ -101,11 +103,16 @@ export function TimesPanel({ current, available, loading, relayError, selectedKe
       <Button variant="ghost" className="shop-refresh" onClick={() => void onRefresh?.()} aria-label="Refresh times">
         <RotateCw size={16} /> Refresh
       </Button></div>
-    {loading ? <div className="shop-skeleton" aria-label="Loading available times">
+    {loading ? <>{wakingAttempt && <p className="shop-waking" role="status">
+      Waking the setup service… Attempt {wakingAttempt} of 3
+    </p>}<div className="shop-skeleton" aria-label="Loading available times">
       <span /><span /><span /><span /><span /><span />
-    </div> : relayError ? <div className="shop-message" role="alert">
+    </div></> : relayError ? <div className="shop-message" role="alert">
       <strong>Setup service is unavailable.</strong><p>Could not load available times.</p>
       <Button variant="secondary" onClick={() => void onRefresh?.()}>Retry</Button>
+    </div> : headStale ? <div className="shop-message" role="alert">
+      <strong>Chain data is stale; refresh</strong><p>Refresh the list before reserving.</p>
+      <Button variant="secondary" onClick={() => void onRefresh?.()}>Refresh the list</Button>
     </div> : !available.length ? <div className="shop-message">
       <strong>No open times right now</strong><p>Check again for new offers.</p>
       <Button variant="secondary" onClick={() => void onRefresh?.()}>Retry</Button>
@@ -125,19 +132,20 @@ export function TimesPanel({ current, available, loading, relayError, selectedKe
   </div>;
 }
 
-export function SummaryBar({ selected, ready, selectedKey, loading, onBegin }: {
-  selected?: Slot; ready: boolean; selectedKey: string | null; loading: boolean; onBegin: (slot: Slot) => void;
+export function SummaryBar({ selected, ready, selectedKey, loading, headStale, onBegin }: {
+  selected?: Slot; ready: boolean; selectedKey: string | null; loading: boolean;
+  headStale: boolean; onBegin: (slot: Slot) => void;
 }) {
   return <div className="shop-summary">
     <div className="shop-summary-copy"><span className="shop-summary-label">Your booking</span>
       {ready && selected ? <><strong>{selected.room} · {bookingTime(selected.start)}</strong>
         <span className="shop-summary-detail">5 sUSD deposit · Free cancellation until {shortTime(selected.cancelBy)}
           · Network fee sponsored</span>
-      </> : <strong>{selectedKey && !loading ? "Refresh the list" : "Pick a time to continue"}</strong>}
+      </> : <strong>{headStale || selectedKey && !loading ? "Refresh the list" : "Pick a time to continue"}</strong>}
     </div>
     <div className="shop-summary-action">
       <Button disabled={!ready} onClick={() => selected && onBegin(selected)}>Reserve</Button>
-      {!ready && <span>{selectedKey && !loading ? "Refresh the list" : "Pick a time first"}</span>}
+      {!ready && <span>{headStale || selectedKey && !loading ? "Refresh the list" : "Pick a time first"}</span>}
     </div>
   </div>;
 }

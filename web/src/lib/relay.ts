@@ -40,8 +40,8 @@ export async function relayRequest<T>(
   }
   throw last;
 }
-export const getOffers = () =>
-  relayRequest<{ offers: RelayOffer[]; generatedAt: number }>("/offers");
+export const getOffers = (attempts = 3) =>
+  relayRequest<{ offers: RelayOffer[]; generatedAt: number }>("/offers", undefined, attempts);
 export async function challenge(k: `0x${string}`): Promise<RelayChallenge> {
   const result = await relayRequest<
     Omit<RelayChallenge, "expiry"> & { expiry: string }

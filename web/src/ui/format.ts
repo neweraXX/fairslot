@@ -10,12 +10,21 @@ export type Slot = {
   offerHash: Hex;
   offer?: import("@sdk/typed").Offer;
   signature?: Hex;
+  headTimestamp?: number;
 };
 
 export const slotKey = (slot: Slot) => `${slot.offer?.resourceId ?? slot.id}:${slot.start}`;
 
 export const slotCanReserve = (slot: Slot, now = Date.now() / 1000) =>
-  now < slot.cancelBy - 600 && (!slot.offer || now < Number(slot.offer.expiry));
+  now < slot.cancelBy - 600 && (slot.headTimestamp ?? now) < slot.cancelBy - 600 &&
+  (!slot.offer || now < Number(slot.offer.expiry));
+
+export const localTimeZone = () => {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const short = new Intl.DateTimeFormat("en", { timeZone: zone, timeZoneName: "short" })
+    .formatToParts(new Date()).find((part) => part.type === "timeZoneName")?.value;
+  return short === zone ? zone : `${zone.replaceAll("_", " ")} · ${short ?? zone}`;
+};
 
 export const shortTime = (time: number) =>
   new Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit" }).format(time * 1000);

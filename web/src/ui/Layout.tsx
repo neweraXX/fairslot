@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Button } from "../components/ui";
+import { FairSlotMark } from "../components/FairSlotMark";
 
 export function Layout({
   children,
@@ -16,13 +17,14 @@ export function Layout({
     <div className="app-shell">
       <header className="topbar">
         <a className="brand" href="#/" aria-label="FairSlot home">
-          <span className="brand-mark">F</span>
+          <FairSlotMark className="brand-mark" />
           <span>FairSlot</span>
         </a>
         <div className="network">
           <span className="network-dot" />
           Pharos Atlantic testnet
         </div>
+        <a className="button button-secondary topbar-judge" href="#/judge">Judge view</a>
       </header>
       {children}
       <footer>

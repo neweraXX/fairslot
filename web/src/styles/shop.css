@@ -144,6 +144,9 @@
 .shop-page { min-width: 0; }
 .shop-heading { display: flex; align-items: center; gap: 8px; margin: 0 0 20px; font-weight: 700; }
 .fairslot-mark { width: 24px; height: 24px; color: var(--brand); }
+.shop-taken { margin: 0 0 16px; padding: 12px 16px; border: 1px solid var(--warning);
+  border-radius: var(--radius-control); background: var(--warning-subtle); color: var(--warning); }
+.shop-waking { margin: 0 0 16px; color: var(--text-secondary); font-size: var(--text-sm); }
 .shop-heading-divider { color: var(--border-strong); margin: 0 6px; }
 .shop-card { display: grid; grid-template-columns: 1fr 1fr 1.12fr; min-height: 480px;
   border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); overflow: hidden; }

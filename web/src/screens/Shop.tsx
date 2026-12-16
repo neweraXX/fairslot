@@ -9,6 +9,10 @@ interface ShopProps {
   slots: Slot[];
   loading: boolean;
   relayError: boolean;
+  wakingAttempt?: number | null;
+  headStale?: boolean;
+  slotTaken?: boolean;
+  slotTakenRoom?: string | null;
   onRefresh?: () => void | Promise<void>;
   onBegin: (slot: Slot) => void;
   confirmed: boolean;
