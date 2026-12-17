@@ -9,6 +9,7 @@ import type { DiscoveredWallet } from "../lib/wallet/eip6963";
 import type { BookingRecord, FlowState } from "../lib/flows/types";
 import type { WalletConnection } from "../lib/wallet/types";
 import { formatSusd, formatTime } from "../ui/format";
+import { bookingReadAt } from "../hooks/useLatestBlock";
 
 export interface ManageBookingProps {
   state: string; record: BookingRecord | null; latestTimestamp: bigint | null;
@@ -18,6 +19,7 @@ export interface ManageBookingProps {
   emailAvailable?: boolean; onEmailPrepare?: () => void;
   emailState?: "idle" | "loading" | "ready" | "origin" | "load-error";
   connect?: (choice: WalletChoiceValue) => Promise<void>; flow?: FlowState;
+  onResultFocus?: () => void;
 }
 
 export function cancelAvailability(props: ManageBookingProps): string | null {
@@ -28,9 +30,12 @@ export function cancelAvailability(props: ManageBookingProps): string | null {
   if (state !== "FUNDED") return "Booking status is unknown. Re-read from chain.";
   if (!wallet || record.owner.toLowerCase() !== wallet.address.toLowerCase()) return "Connect the booking wallet.";
   if (latestTimestamp === null) return "Latest block is unavailable. Refresh.";
-  if (latestTimestamp >= record.cancelBy) return "Free cancellation deadline passed.";
-  if (flow?.step === "failed" && flow.hash) return "Check the pending cancellation status.";
+  if (flow?.hash && flow.step !== "confirmed" && flow.receiptStatus !== "reverted")
+    return "Check the cancellation transaction before trying again.";
   if (flow && !["idle", "failed", "confirmed"].includes(flow.step)) return "Cancellation is in progress.";
+  if (latestTimestamp >= record.cancelBy) return "Free cancellation deadline passed.";
+  if (isHeadStale({ timestamp: latestTimestamp }, Date.now()))
+    return "The latest block is old. Read again before cancelling.";
   return null;
 }
 
@@ -45,50 +50,40 @@ function StateBadge({ state }: { state: string }) {
     {icon}<span>{label}</span></Badge>;
 }
 
-function CancelDialog({ amount, owner, open, setOpen, onConfirm, busy, returnFocus }: {
+function CancelDialog({ amount, owner, open, setOpen, onConfirm, returnFocus }: {
   amount: string; owner: string; open: boolean; setOpen: (value: boolean) => void;
-  onConfirm: () => void; busy: boolean; returnFocus: () => void;
+  onConfirm: () => void; returnFocus: () => void;
 }) {
   const keepRef = useRef<HTMLButtonElement>(null);
-  return <Dialog open={open} onOpenChange={(next) => { if (!busy) setOpen(next); }}>
+  return <Dialog open={open} onOpenChange={setOpen}>
     <DialogContent onCloseAutoFocus={(event) => { event.preventDefault(); returnFocus(); }}
     onOpenAutoFocus={(event) => {
       event.preventDefault(); keepRef.current?.focus();
-    }} onEscapeKeyDown={(event) => { if (busy) event.preventDefault(); }}
-    onPointerDownOutside={(event) => { if (busy) event.preventDefault(); }}>
+    }}>
       <DialogTitle>Cancel this booking?</DialogTitle>
-      <DialogDescription>{amount} will return to <code>{owner}</code>.</DialogDescription>
+      <DialogDescription>If cancellation is confirmed, {amount} will return to <code>{owner}</code>.</DialogDescription>
       <div className="manage-dialog-actions">
         <DialogClose asChild>
-          <Button ref={keepRef} variant="secondary" disabled={busy}>Keep booking</Button>
+          <Button ref={keepRef} variant="secondary">Keep booking</Button>
         </DialogClose>
-        <Button variant="danger" disabled={busy} onClick={onConfirm}>
-          {busy ? "Sending…" : "Confirm cancel"}</Button>
+        <Button variant="danger" onClick={onConfirm}>Confirm cancel</Button>
       </div>
     </DialogContent>
   </Dialog>;
 }
 
-export function ManageBooking(props: ManageBookingProps) {
-  const { state, record, latestTimestamp, wallet, id, copied, onCopy, flow } = props;
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const cancelRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (flow?.step === "failed" || (flow?.step === "confirmed" &&
-      flow.evidence?.events?.some((event) => event.name === "CustomerCancelled"))) setDialogOpen(false);
-  }, [flow?.step, flow?.evidence]);
-  const ownerMatches = !!record && !!wallet && record.owner.toLowerCase() === wallet.address.toLowerCase();
-  const stale = latestTimestamp !== null && isHeadStale({ timestamp: latestTimestamp }, Date.now());
-  const reason = cancelAvailability(props);
-  const amount = record ? `${formatSusd(record.amount)} sUSD` : "unknown";
-  const near = !!record && latestTimestamp !== null && latestTimestamp < record.cancelBy &&
-    record.cancelBy - latestTimestamp < 120n;
-  const busy = !!flow && !["idle", "failed", "confirmed"].includes(flow.step);
-  return <Card className="result-card manage-card">
+function BookingReadout({ props, amount, stale }: {
+  props: ManageBookingProps; amount: string; stale: boolean;
+}) {
+  const { state, record, id, copied, onCopy } = props;
+  const readAt = bookingReadAt(record);
+  return <>
     <div className="manage-top"><StateBadge state={state} />
-      <span className="manage-chain-note">Booking state read from chain</span></div>
+      <span className="manage-chain-note">{state === "loading" ? "Reading booking"
+        : state === "error" ? "Booking read failed" : record ? "Booking state read from chain"
+          : "Booking state not read"}</span></div>
     <dl className="result-highlights">
-      <div><dt>Booking time</dt><dd>{record?.end ? formatTime(Number(record.end - 1800n)) : "unknown"}</dd></div>
+      <div><dt>Booking time</dt><dd>Not read</dd></div>
       <div><dt>Deposit</dt><dd>{amount}</dd></div>
       <div><dt>Free cancellation until</dt>
         <dd>{record ? formatTime(Number(record.cancelBy)) : "unknown"}</dd></div>
@@ -98,10 +93,47 @@ export function ManageBooking(props: ManageBookingProps) {
       <ResultCopyField label="Refund to" value={record?.owner} copied={copied} onCopy={onCopy} />
     </section>
     <div className="manage-sync"><Button variant="secondary" onClick={props.onRefresh}>Re-read from chain</Button>
-      <span>{props.blockNumber === null || props.blockNumber === undefined
-        ? "Chain sync unavailable" : `synced to block ${props.blockNumber}`}</span></div>
-    {stale && <div className="manage-stale" role="status">Latest block looks stale
+      <span role="status">{state === "loading" ? "Reading booking from chain…"
+        : state === "error" ? "Could not read booking. Try again."
+          : state === "NONE" ? `No booking found at block ${props.blockNumber ?? "unknown"}`
+          : props.blockNumber == null || !record ? "Booking read block unknown"
+            : readAt === undefined ? `Booking read at block ${props.blockNumber}; time not read`
+              : `Last read at block ${props.blockNumber}, ${new Intl.DateTimeFormat("en", {
+                hour: "numeric", minute: "2-digit",
+              }).format(readAt)}`}</span></div>
+    {stale && <div className="manage-stale" role="status">The latest block is old. Read again before cancelling.
       <Button variant="secondary" onClick={props.onRefresh}>Refresh</Button></div>}
+  </>;
+}
+
+export function ManageBooking(props: ManageBookingProps) {
+  const { record, latestTimestamp, wallet, flow } = props;
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const startingRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (flow && flow.step !== "idle") {
+      setStarting(false);
+      setDialogOpen(false);
+    }
+  }, [flow?.step]);
+  const confirm = () => {
+    if (starting || (flow && !["idle", "failed"].includes(flow.step))) return;
+    setStarting(true);
+    setDialogOpen(false);
+    props.onCancelled();
+    requestAnimationFrame(() => startingRef.current?.focus());
+  };
+  const ownerMatches = !!record && !!wallet && record.owner.toLowerCase() === wallet.address.toLowerCase();
+  const stale = latestTimestamp !== null && isHeadStale({ timestamp: latestTimestamp }, Date.now());
+  const reason = cancelAvailability(props);
+  const amount = record ? `${formatSusd(record.amount)} sUSD` : "unknown";
+  const near = !!record && latestTimestamp !== null && latestTimestamp < record.cancelBy &&
+    record.cancelBy - latestTimestamp < 120n;
+  const busy = starting || !!flow && !["idle", "failed", "confirmed"].includes(flow.step);
+  return <Card className="result-card manage-card">
+    <BookingReadout props={props} amount={amount} stale={stale} />
     {!wallet && record && <section className="manage-wallet"><h3>
       Connect the wallet that made this booking to manage it</h3>
       {props.connect && <WalletChoice wallets={props.wallets ?? []}
@@ -112,13 +144,17 @@ export function ManageBooking(props: ManageBookingProps) {
     {wallet && record && !ownerMatches && <p className="manage-notice">
       This booking belongs to another wallet.</p>}
     {ownerMatches && <div className="manage-action">
-      <Button ref={cancelRef} variant="danger" disabled={!!reason} onClick={() => setDialogOpen(true)}>
+      <Button ref={cancelRef} variant="danger" disabled={!!reason || busy} onClick={() => setDialogOpen(true)}>
         Cancel &amp; refund {amount}</Button>
       {reason && <p className="manage-reason">{reason}</p>}
       {!reason && near && <p className="warning-copy">Cancellation may not confirm in time.</p>}
     </div>}
+    {starting && <p ref={startingRef} tabIndex={-1} role="status" className="manage-starting">
+      Starting cancellation… You cannot send it again while this is in progress.</p>}
     <CancelDialog amount={amount} owner={record?.owner ?? "unknown"} open={dialogOpen}
-      setOpen={setDialogOpen} busy={busy} returnFocus={() => cancelRef.current?.focus()}
-      onConfirm={props.onCancelled} />
+      setOpen={setDialogOpen} returnFocus={() => {
+        if (starting) startingRef.current?.focus();
+        else cancelRef.current?.focus();
+      }} onConfirm={confirm} />
   </Card>;
 }
