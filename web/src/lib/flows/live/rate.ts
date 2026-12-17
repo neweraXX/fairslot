@@ -1,12 +1,11 @@
 import type { Hex } from "viem";
 import { calldata, signatures } from "@sdk/fairslot";
 import type { CustomerAction } from "@sdk/typed";
-import { sendSponsoredTransaction } from "@sdk/sponsored-send";
 import { config } from "../../../config";
 import type { RateInput } from "../types";
 import { preparePreflight } from "./preflight";
 import type { Reads } from "./reads";
-import { transactionOptions } from "./shared";
+import { sendBookAction } from "./shared";
 
 export function createRateSteps(reads: Reads) {
   const actions = new Map<string, CustomerAction>();
@@ -34,12 +33,9 @@ export function createRateSteps(reads: Reads) {
       await preparePreflight(config.book, calldata.rate(actionFor(input), signature), input.sessionKey);
     },
     async sendRate(input: RateInput, signature: Hex) {
-      const sent = await sendSponsoredTransaction(
-        transactionOptions, input.sessionKey, config.customerSponsor,
-        "0x", config.book, calldata.rate(actionFor(input), signature),
-      );
+      const hash = await sendBookAction(input.sessionKey, calldata.rate(actionFor(input), signature), "rate");
       actions.delete(input.bookingId.toLowerCase());
-      return sent.hash;
+      return hash;
     },
   };
 }

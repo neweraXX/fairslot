@@ -7,7 +7,7 @@ import type { BookingInput, PermitBundle } from "../types";
 import { readDecodedEvents } from "./events";
 import { preparePreflight } from "./preflight";
 import type { Reads } from "./reads";
-import { splitSignature, transactionOptions, zeroBytes32 } from "./shared";
+import { sendBookAction, splitSignature, transactionOptions, zeroBytes32 } from "./shared";
 
 const ONE_HOUR = 3600n;
 
@@ -103,15 +103,7 @@ export function createBookingSteps(reads: Reads) {
 
     async sendBook(input: BookingInput, permit: PermitBundle) {
       if (!permit.callData) throw new Error("BookCallDataMissing");
-      const sent = await sendSponsoredTransaction(
-        transactionOptions,
-        input.sessionKey,
-        config.customerSponsor,
-        "0x",
-        config.book,
-        permit.callData,
-      );
-      return sent.hash;
+      return sendBookAction(input.sessionKey, permit.callData);
     },
   };
 }

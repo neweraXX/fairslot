@@ -18,6 +18,11 @@ export const config = {
   bookCodeHash: "0x5874fd8ce0eb318244da2b9097dfaa65d1e4d821e0ec83f5a9026f3052d79083" as Hex,
   tokenCodeHash: "0x9776b6b50a9f524d97ea6cc7da0a14d00ea0d68669717794cebf10b851a6eb07" as Hex,
   targetedSponsor: "0x78e4F60a08118F57b63f063bAC296cC38a4adA66" as Address,
+  voucherSponsor: (env.VITE_VOUCHER_SPONSOR && isAddress(env.VITE_VOUCHER_SPONSOR)
+    ? env.VITE_VOUCHER_SPONSOR : undefined) as Address | undefined,
+  sponsorRegistry: "0x6971878d08a820dcd2ac83a879752788ade4f6c5" as Address,
+  sponsorMinHeadroomWei: env.VITE_SPONSOR_MIN_HEADROOM_WEI && /^\d+$/.test(env.VITE_SPONSOR_MIN_HEADROOM_WEI)
+    ? BigInt(env.VITE_SPONSOR_MIN_HEADROOM_WEI) : 20_000_000_000_000_000n,
   faucetSponsor: "0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356" as Address,
   challengeSponsor: "0xfa219F1493D5ee63cEbC266327E40F0A299D431B" as Address,
   privyAppId: "cmxid8csm01200glbu7tanec9",

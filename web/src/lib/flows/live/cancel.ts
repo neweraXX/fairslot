@@ -2,12 +2,11 @@
 import type { Hex } from "viem";
 import { calldata, signatures } from "@sdk/fairslot";
 import type { CustomerAction } from "@sdk/typed";
-import { sendSponsoredTransaction } from "@sdk/sponsored-send";
 import { config } from "../../../config";
 import type { CancelInput } from "../types";
 import { preparePreflight } from "./preflight";
 import type { Reads } from "./reads";
-import { transactionOptions, zeroBytes32 } from "./shared";
+import { sendBookAction, zeroBytes32 } from "./shared";
 
 const CANCEL_ACTION = 1;
 const ONE_HOUR = 3600n;
@@ -44,15 +43,7 @@ export function createCancelSteps(reads: Reads) {
     },
 
     async sendCancel(input: CancelInput, signature: Hex) {
-      const sent = await sendSponsoredTransaction(
-        transactionOptions,
-        input.sessionKey,
-        config.customerSponsor,
-        "0x",
-        config.book,
-        calldata.cancel(actionFor(input), signature),
-      );
-      return sent.hash;
+      return sendBookAction(input.sessionKey, calldata.cancel(actionFor(input), signature), "cancel");
     },
   };
 }

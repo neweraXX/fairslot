@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { classifyTx } from "./classify.js";
+import { classifyTx, payerLabel, VOUCHER_SPONSOR } from "./classify.js";
+
+test("labels the voucher payer without changing fee confidence", () => {
+  assert.equal(payerLabel(VOUCHER_SPONSOR),
+    `FairSlotVoucherSponsor (${VOUCHER_SPONSOR})`);
+  const result = classifyTx({ receiptStatus: 1, txType: "0x53", payer: VOUCHER_SPONSOR });
+  assert.equal(result.classification, "SUCCESS");
+  assert.equal(result.feeAttribution, "UNKNOWN");
+});
 
 interface FixtureStep {
   payer: string;

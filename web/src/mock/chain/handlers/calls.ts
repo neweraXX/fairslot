@@ -1,6 +1,8 @@
 import {
   decodeFunctionData,
   encodeFunctionResult,
+  parseAbi,
+  toFunctionSelector,
   type Abi,
   type Hex,
 } from "viem";
@@ -11,11 +13,30 @@ import { FakeChainState } from "../state";
 
 const bookAbi = bookAbiJson as Abi;
 const tokenAbi = tokenAbiJson as Abi;
+const registryAbi = parseAbi([
+  "function lockedBalanceOf(address) view returns (uint256)",
+  "function maxGasPriceOf(address) view returns (uint256)",
+  "function withdrawalOf(address) view returns (uint256,uint256)",
+]);
+const gasCapAbi = parseAbi(["function gasCap(bytes4) view returns (uint64)"]);
 
 export class FakeChainCalls extends FakeChainState {
   call(request: Record<string, unknown>, blockTag: unknown): Hex {
     const to = String(request.to).toLowerCase();
     const data = String(request.data ?? "0x") as Hex;
+    if (to === config.sponsorRegistry.toLowerCase()) {
+      const decoded = decodeFunctionData({ abi: registryAbi, data });
+      if (decoded.functionName === "withdrawalOf") {
+        return encodeFunctionResult({ abi: registryAbi, functionName: "withdrawalOf",
+          result: [this.sponsorWithdrawal, 0n] });
+      }
+      return encodeFunctionResult({ abi: registryAbi, functionName: decoded.functionName,
+        result: decoded.functionName === "lockedBalanceOf" ? this.sponsorLocked : this.sponsorMaxGasPrice });
+    }
+    if (config.voucherSponsor && to === config.voucherSponsor.toLowerCase() &&
+      data.slice(0, 10).toLowerCase() === toFunctionSelector(gasCapAbi[0]).toLowerCase()) {
+      return encodeFunctionResult({ abi: gasCapAbi, functionName: "gasCap", result: 500_000n });
+    }
     if (this.isSponsorCheck(to, data)) {
       return this.faults.sponsorWillPayFalse
         ? `0x${"0".repeat(64)}`
@@ -33,7 +54,8 @@ export class FakeChainCalls extends FakeChainState {
   }
 
   private isSponsorCheck(to: string, data: Hex): boolean {
-    return to === config.targetedSponsor.toLowerCase() &&
+    return (to === config.targetedSponsor.toLowerCase() ||
+      (config.voucherSponsor !== undefined && to === config.voucherSponsor.toLowerCase())) &&
       data.startsWith("0x1e0cf379");
   }
 

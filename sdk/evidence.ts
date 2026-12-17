@@ -1,6 +1,6 @@
 import { keccak256, type Address, type Hex } from "viem";
 import { compareEvents, decodeLogs } from "./evidence-events.js";
-import { classifyTx, type Classification, type ClassificationResult } from "./classify.js";
+import { classifyTx, payerLabel, type Classification, type ClassificationResult } from "./classify.js";
 import { JsonRpcClient } from "./rpc.js";
 
 export interface EvidenceContext {
@@ -204,7 +204,7 @@ export async function buildEvidence(rpc: JsonRpcClient, requestedHash: Hex, cont
       ? BigInt(canonicalBlock.timestamp).toString() : null,
     transactionIndex: transaction.transactionIndex ? Number(BigInt(transaction.transactionIndex)) : canonicalBlock?.transactions.findIndex((item) => typeof item !== "string" && item.hash.toLowerCase() === transaction.hash.toLowerCase()) ?? null,
     chainId, txType: transaction.type, type: transaction.type, status, from: transaction.from, to: transaction.to,
-    payer: transaction.payer ?? null, payerField: transaction.payer ? "designated sponsor (tx field)" : null,
+    payer: transaction.payer ?? null, payerField: payerLabel(transaction.payer),
     gasUsed: gasUsed.toString(), gasLimit: BigInt(transaction.gas).toString(),
     effectiveGasPrice: price ? BigInt(price).toString() : null, feeWei: fee?.toString() ?? null,
     reservationUpperBoundWei: reservation?.toString() ?? null,

@@ -8,6 +8,8 @@ export interface FakeChainFaults {
   timeoutReceipt?: boolean;
   bookedBeforeStart?: boolean;
   offerExpired?: boolean;
+  voucherRelayError?: boolean;
+  voucherDenied?: string;
   wrongBookedEmitter?: boolean;
 }
 
@@ -31,6 +33,7 @@ export interface FakeTx {
   payer: Address;
   nonce: bigint;
   data: Hex;
+  raw?: Hex;
   blockNumber: bigint;
   status: number;
   logs: Array<{ address: Address; topics: Hex[]; data: Hex; logIndex: Hex }>;
@@ -57,6 +60,9 @@ export class FakeChainState {
   timestamp = BigInt(Math.floor(Date.now() / 1000));
   faults: FakeChainFaults = {};
   readonly pros = new Map<string, bigint>();
+  sponsorLocked = 22n * 10n ** 18n;
+  sponsorMaxGasPrice = 1_000_000_000n;
+  sponsorWithdrawal = 0n;
   readonly tokens = new Map<string, bigint>();
   readonly allowances = new Map<string, bigint>();
   readonly permitNonces = new Map<string, bigint>();
@@ -77,6 +83,9 @@ export class FakeChainState {
     this.blockNumber = 100n;
     this.timestamp = BigInt(Math.floor(Date.now() / 1000));
     this.faults = {};
+    this.sponsorLocked = 22n * 10n ** 18n;
+    this.sponsorMaxGasPrice = 1_000_000_000n;
+    this.sponsorWithdrawal = 0n;
     this.tokens.clear();
     this.allowances.clear();
     this.permitNonces.clear();

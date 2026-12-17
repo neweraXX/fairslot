@@ -1,4 +1,4 @@
-import { classifyTx } from "@sdk/classify";
+import { classifyTx, payerLabel } from "@sdk/classify";
 import { publicClient, rpc } from "./chain";
 import { config } from "../config";
 import { keccak256, type Address, type Hex } from "viem";
@@ -89,6 +89,7 @@ export interface Replay {
   tokenBefore: string | null;
   tokenAfter: string | null;
   reason: string;
+  payerLabel?: string | null;
   syncedBlock?: number;
 }
 
@@ -147,6 +148,7 @@ export async function replayAttempt(attempt: Attempt): Promise<Replay> {
       payer: tx.payer, ...sender, gasUsed: BigInt(receipt.gasUsed),
       effectiveGasPrice: BigInt(receipt.effectiveGasPrice) });
     return { validity: mismatch ? "INVALID" : "VALID", classifier: classifier.classification,
+      payerLabel: payerLabel(tx.payer),
       status: receipt.status, feeWei: feeWei.toString(), syncedBlock: Number(block.number),
       ownerBefore: before.toString(), ownerAfter: after.toString(),
       tokenBefore: tokenBefore.toString(), tokenAfter: tokenAfter.toString(),
@@ -191,6 +193,7 @@ export async function replayBoundary(attempt: BoundaryAttempt): Promise<Replay> 
       !same(tx.from, attempt.sender) || !same(tx.payer, attempt.payer) ||
       tx.type !== attempt.type || !same(tx.input.slice(0, 10), attempt.inputSelector);
     return { validity: mismatch ? "INVALID" : "VALID", classifier: "UNKNOWN",
+      payerLabel: payerLabel(tx.payer),
       status: receipt.status, syncedBlock: Number(block.number),
       feeWei: (BigInt(receipt.gasUsed) * BigInt(receipt.effectiveGasPrice)).toString(),
       ownerBefore: null, ownerAfter: null, tokenBefore: null, tokenAfter: null,
