@@ -1,0 +1,78 @@
+{
+  "startedAt": "2026-12-17T05:05:25.185Z",
+  "chainId": 688689,
+  "steps": [
+    {
+      "label": "deploy",
+      "hash": "0xdcfdb923e2625114090f39ce9bfd525398068f8f21b63cb2f57adbbdb8ad86ab",
+      "status": "success",
+      "block": 34834123,
+      "gasUsed": 1436560
+    },
+    {
+      "label": "setVoucherSigner",
+      "hash": "0x0b3543202ffe83ffe439c46301799f80aa8f53d7f6c5617beced48de952d8e10",
+      "status": "success",
+      "block": 34834130,
+      "gasUsed": 46521
+    },
+    {
+      "label": "setLimits",
+      "hash": "0x6377e0a74e60432da5a5693c9ff41c188fb5324d6959de97cd03cd9906f9d93c",
+      "status": "success",
+      "block": 34834136,
+      "gasUsed": 90378
+    },
+    {
+      "label": "setAllowed book",
+      "hash": "0xf64fec9b165098c345ef269aaab3001272af7c1ae2987c584822c9c679c94559",
+      "status": "success",
+      "block": 34834142,
+      "gasUsed": 69222
+    },
+    {
+      "label": "setAllowed cancel",
+      "hash": "0x0be521a9b0427f05568584cb38053a22a29e33b407c5ff6d3eda3c6974a568d2",
+      "status": "success",
+      "block": 34834149,
+      "gasUsed": 69254
+    },
+    {
+      "label": "setAllowed rate",
+      "hash": "0x3b94cf095c99dbe6dd393d665f6ed142a1883c5cf0e9035b799f8c2067c4d679",
+      "status": "success",
+      "block": 34834156,
+      "gasUsed": 69286
+    },
+    {
+      "label": "fundVault (ERC-165 probes run inside lockFor)",
+      "hash": "0x62542328364a0f7fc2b73f527e5ea2c0469c93ed6276caf64af4e35fb8374360",
+      "status": "success",
+      "block": 34834161,
+      "gasUsed": 70727
+    }
+  ],
+  "sponsor": "0x8971c1e3fe62b68c54928eff8f89d81b37f462e3",
+  "book": "0x19f36BcE7eD1837922262F54fcb704EE8aCb826c",
+  "registry": "0x6971878d08a820dcd2ac83a879752788ade4f6c5",
+  "owner": "0xBE8BCFBB873497E1E9D51dA7E4d9DC6Eced8ebbf",
+  "voucherSigner": "0x6C253c9405ac1ABceC3986e9ad387EC07E597411",
+  "fundVault": "accepted",
+  "lockedBalanceOf": "1000000000000000",
+  "supports": {
+    "0x01ffc9a7": true,
+    "0xffffffff": false,
+    "0x1e0cf379": true
+  },
+  "limits": {
+    "maxTxPerSender": "12",
+    "maxBudgetPerSender": "8400000000000000",
+    "bucketCap": "15000000000000000",
+    "gasCaps": {
+      "book": "700000",
+      "cancel": "350000",
+      "rate": "350000"
+    }
+  },
+  "deployerSpentWei": "2851948000000000"
+}
