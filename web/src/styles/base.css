@@ -1,12 +1,12 @@
 :root {
   color-scheme: light;
-  --on-strong-muted: oklch(90% 0.0481 270);
-  --danger: oklch(40% 0.12 25);
-  --danger-subtle: oklch(97% 0.0146 25);
-  --warning: oklch(40% 0.08 80);
-  --warning-subtle: oklch(97% 0.0272 80);
-  --success: oklch(40% 0.08 145);
-  --success-subtle: oklch(97% 0.02 145);
+  --on-strong-muted: #cfe0ea;
+  --danger: #7f2827;
+  --danger-subtle: #fdeeec;
+  --warning: #604008;
+  --warning-subtle: #fdf2dd;
+  --success: #235430;
+  --success-subtle: #e8f9eb;
   font-family:
     ui-sans-serif,
     system-ui,
@@ -128,6 +128,8 @@ input:focus-visible,
   margin: 0 0 8px;
 }
 h1 {
+  font-family: var(--font-display);
+  font-weight: 600;
   font-size: 30px;
   line-height: 1.2;
   letter-spacing: -0.025em;
