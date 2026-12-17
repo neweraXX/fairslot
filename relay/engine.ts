@@ -111,6 +111,10 @@ export class RelayEngine {
 
   get pauseReason(): string | null { return this.pausedReason; }
 
+  hasActivationRecord(k: Address): boolean {
+    return this.rowsByKey.get(k.toLowerCase())?.state === "confirmed";
+  }
+
   startReconciliation(intervalMs = 30_000): void {
     if (this.reconcileTimer) return;
     this.reconcileTimer = setInterval(() => {

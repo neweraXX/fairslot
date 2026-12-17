@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { Address } from "viem";
 import { RelayEngine, RelayPaused, type Challenge } from "./engine.js";
 import type { OfferService } from "./offers.js";
+import { parseVoucherInput, VoucherFailure, type VoucherService } from "./voucher.js";
 
 export interface RelayHttpOptions {
   allowedHosts: ReadonlySet<string>;
@@ -17,10 +18,14 @@ export interface RelayHttpOptions {
   cleanupIntervalMs?: number;
   retryAfterSeconds?: number;
   offers?: OfferService;
+  voucher?: VoucherService;
+  voucherIpMinuteLimit?: number;
+  voucherKeyMinuteLimit?: number;
   now?: () => number;
 }
 
 interface RequestBody {
+  [key: string]: unknown;
   k?: unknown;
   challenge?: Omit<Challenge, "expiry"> & { expiry: string | number | bigint };
   sig?: unknown;
@@ -162,7 +167,9 @@ export function createRelayHttpServer(
     // Liveness probe for the hosting platform: answers before the Host allowlist because platform
     // health checks call the instance by an internal address. It returns no data.
     if (request.method === "GET" && request.url === "/healthz") {
-      response.writeHead(200, { "content-type": "text/plain" }).end("ok");
+      writeJson(response, { status: "ok", voucher: {
+        enabled: Boolean(options.voucher), sponsor: options.voucher?.sponsor ?? null,
+      } });
       return;
     }
 
@@ -226,7 +233,8 @@ export function createRelayHttpServer(
     }
 
     try {
-      const body = await readJsonBody(request, options.bodyLimitBytes);
+      const body = await readJsonBody(request,
+        request.url === "/voucher" && options.voucher ? Math.max(options.bodyLimitBytes, 34_000) : options.bodyLimitBytes);
       const keys = requestKey(request, body);
       if (keys.k !== "" &&
           !rateLimiter.allow(`k:${keys.k}`, {
@@ -260,8 +268,28 @@ export function createRelayHttpServer(
         return;
       }
 
+      if (request.method === "POST" && request.url === "/voucher" && options.voucher) {
+        const input = parseVoucherInput(body);
+        if (!rateLimiter.allow(`voucher-ip:${ip}`, { minute: options.voucherIpMinuteLimit ?? 5,
+          hour: options.hourLimit, day: options.dayLimit }) ||
+          !rateLimiter.allow(`voucher-k:${input.k.toLowerCase()}`, { minute: options.voucherKeyMinuteLimit ?? 3,
+            hour: options.hourLimit, day: options.dayLimit })) {
+          response.setHeader("retry-after", "60");
+          response.statusCode = 429;
+          writeJson(response, { error: "RATE_LIMIT" });
+          return;
+        }
+        writeJson(response, await options.voucher.issue(input));
+        return;
+      }
+
       response.writeHead(404).end();
     } catch (error) {
+      if (error instanceof VoucherFailure) {
+        response.statusCode = error.status;
+        writeJson(response, { error: error.code });
+        return;
+      }
       if (error instanceof RelayPaused) {
         response.setHeader("retry-after", String(options.retryAfterSeconds ?? 10));
         response.statusCode = 503;
