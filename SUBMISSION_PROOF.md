@@ -31,7 +31,7 @@ From `sdk/test/fixtures/challenge-01-isolation.json` (`quotaStart`):
 
 ## 3. Boundary cases with on-chain receipts
 
-All hashes below are type `0x53` unless noted and can be re-read with the `verify` command (section 7).
+All hashes below are type `0x53` unless noted and can be re-read with the `verify` command (section 7); the two ordinary type `0x2` rows cannot, because `verify` checks sponsored transactions only.
 
 **Boundary 1: identity and call isolation (ChallengeSponsor).** Source: `sdk/test/fixtures/challenge-01-isolation.json`.
 
@@ -97,10 +97,10 @@ docker run --rm -v "$PWD":/work -w /work node:22-bookworm npm ci
 docker run --rm -v "$PWD":/work -w /work node:22-bookworm npm run build
 docker run --rm --network none -v "$PWD":/work -w /work node:22-bookworm npm test
 docker run --rm -v "$PWD":/work -w /work -e RPC_URL=https://atlantic.dplabs-internal.com \
-  node:22-bookworm npm run cli -- verify --evidence sdk/test/fixtures/atlantic-0x53-txs.json
+  node:22-bookworm npm run cli -- verify --evidence evidence/receipts-2026-12-17.json
 ```
 
-Expected: `# pass` for every test and `Checked 7 evidence records; 0 failed.` The Foundry suite (63 tests) runs with `docker run --rm --network none -v "$PWD":/work -w /work node:22-bookworm bash ./forge.sh test`. The boundary and measurement commands (`boundary`, `measure`) need an RPC and a funded test key and are documented in the README.
+Expected: `# pass` for every test and `Checked 9 evidence records; 0 failed.` (`evidence/receipts-2026-12-17.json` holds the raw transaction and receipt of every type `0x53` transaction cited here; see `evidence/receipts-2026-12-17.md`. The older `sdk/test/fixtures/atlantic-0x53-txs.json` holds seven earlier smoke-test records and also passes.) The Foundry suite (63 tests) runs with `docker run --rm --network none -v "$PWD":/work -w /work node:22-bookworm bash ./forge.sh test`. The boundary and measurement commands (`boundary`, `measure`) need an RPC and a funded test key and are documented in the README.
 
 ## 8. Known limits (stated plainly)
 
