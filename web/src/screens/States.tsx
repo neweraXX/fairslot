@@ -1,7 +1,11 @@
 import type { Address, Hex } from "viem";
-import { Badge, Button } from "../components/ui";
+import { Badge, Button, Card } from "../components/ui";
 import { BookingResult } from "./BookingResult";
 import { ManageBooking } from "./ManageBooking";
+import { BookingProgress } from "./BookingProgress";
+import { TxOutcome } from "../components/TxOutcome";
+import { OfferCheckCard } from "./OfferCheckCard";
+import { offerCheckLabels } from "../hooks/useOfferChecks";
 import type { Slot } from "../ui/format";
 import type { FlowState } from "../lib/flows/types";
 
@@ -14,6 +18,8 @@ export const fixtureStates = [
   "SHOP_CANCELLED", "SETTLED", "activation-pending", "offer-revoked",
   "permit-expired", "K-lost", "account-changed", "sponsor-out",
   "history-failed", "receipt-missing-event",
+  "booking-steps", "booking-steps-failed", "booking-steps-unknown",
+  "result-pending", "result-unknown", "result-failed",
 ];
 
 export function failureText(reason: string) {
@@ -73,6 +79,28 @@ export function States({ state }: { state: string }) {
     cancelBy: 1_799_998_800,
     offerHash: `0x${"c".repeat(64)}` as Hex,
   };
+  if (state.startsWith("booking-steps")) {
+    const checks = offerCheckLabels.map((label) => ({ label, status: "passed" as const }));
+    const flow: FlowState = state === "booking-steps-failed"
+      ? { step: "failed", reason: "PreflightBlocked" }
+      : state === "booking-steps-unknown"
+        ? { step: "failed", reason: "UNKNOWN", hash: resultHash }
+        : { step: "sending", skipped: ["claim"] };
+    return <><Badge>Fixture · booking progress</Badge><div className="confirm-grid">
+      <OfferCheckCard checks={checks} onPick={() => undefined} />
+      <Card className="confirm-progress-card"><BookingProgress
+        flow={flow} failedAt="preflight" checks={checks} /></Card>
+    </div></>;
+  }
+  if (["result-pending", "result-unknown", "result-failed"].includes(state)) {
+    const status = state.replace("result-", "") as "pending" | "unknown" | "failed";
+    return <><Badge>Fixture · transaction result</Badge><TxOutcome kind="book" status={status}
+      title={status === "pending" ? "Booking sent, awaiting confirmation"
+        : status === "unknown" ? "Confirmation unknown" : "Booking transaction failed"}
+      summary={<p>Receipt and booking event must match before this booking is confirmed.</p>}
+      txHash={resultHash} bookingId={resultBookingId} feeLine="Network fee not read"
+      sponsorLine="Sponsor status not read" copied="" onCopy={() => undefined} /></>;
+  }
   if (state === "A-loading") {
     return (
       <>

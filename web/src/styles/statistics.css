@@ -11,7 +11,8 @@
 .stats-grid .card { margin: 0; padding: 24px; }
 .stats-grid h2 { font-size: var(--text-lg); margin: 0 0 18px; }
 .stats-rating { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
-.stats-rating strong { font-size: var(--text-2xl); line-height: 1.1; letter-spacing: -.03em; }
+.stats-rating strong { font-size: var(--text-2xl); line-height: 1.1; letter-spacing: -.03em;
+  font-variant-numeric: tabular-nums; }
 .stats-rating > span { color: var(--warning); font-size: var(--text-lg); }
 .stats-rating small { flex-basis: 100%; color: var(--text-secondary); font-size: var(--text-sm); }
 .stats-stars { margin: 18px 0; }
@@ -26,6 +27,7 @@
 .stats-activity-item:first-of-type { border-top: 0; padding-top: 0; }
 .stats-activity-item > span { color: var(--text-secondary); }
 .stats-activity-item strong { font-size: var(--text-xl); line-height: 1.2; text-align: right; }
+.stats-activity-item strong, .stats-money-grid dd { font-variant-numeric: tabular-nums; }
 .stats-activity-item small { display: block; color: var(--text-muted); font-size: var(--text-xs); }
 .stats-activity-item > small { grid-column: 1/-1; text-align: right; margin-top: 4px; }
 .stats-money { grid-column: 1/-1; }
@@ -49,6 +51,9 @@
   background: var(--border); opacity: .7; animation: stats-pulse 1.5s ease-in-out infinite; }
 .stats-skeleton span:first-child { width: 55%; height: 28px; }
 @keyframes stats-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) {
+  .stats-skeleton span { animation: none; }
+}
 @media (max-width: 760px) {
   .stats-header { align-items: flex-start; flex-direction: column; gap: 16px; }
   .stats-header .button { width: 100%; }

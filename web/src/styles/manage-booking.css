@@ -1,5 +1,5 @@
 .manage-page { max-width: 880px; }
-.app-shell:has(.manage-page) { background: var(--surface); }
+.app-shell:has(.manage-page) { background: var(--canvas); }
 .manage-page .lead { margin-bottom: 22px; }
 .manage-card { padding: 30px; }
 .manage-top, .manage-sync, .manage-stale, .manage-dialog-actions {
@@ -49,9 +49,14 @@
 .manage-progress-error { color: var(--danger); }
 .manage-stepper, .manage-timeline { list-style: none; padding: 0; margin: 18px 0 0; }
 .manage-stepper li { display: flex; align-items: center; gap: 12px; min-height: 48px;
-  color: var(--text-muted); border-top: 1px solid var(--border); }
+  position: relative; color: var(--text-muted); }
+.manage-stepper li:not(:last-child)::before { content: ""; position: absolute; left: 12px;
+  top: 36px; bottom: -12px; border-left: 2px solid var(--border); }
+.manage-stepper li.is-done:not(:last-child)::before { border-color: var(--success); }
 .manage-stepper .is-active { color: var(--brand); font-weight: 650; }
 .manage-stepper .is-done { color: var(--success); }
+.manage-stepper .is-active .step-mark { background: var(--brand); color: var(--on-brand); }
+.manage-stepper .is-done .step-mark { background: var(--success-subtle); }
 .manage-recovery { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
 .manage-timeline { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; }
 .manage-timeline li { position: relative; border-top: 2px solid var(--brand); padding: 20px 12px 0 0;

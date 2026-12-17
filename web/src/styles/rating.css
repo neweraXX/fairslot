@@ -3,10 +3,11 @@
 .rating-panel .eyebrow { margin-bottom: 6px; }
 .rating-panel > p { color: var(--text-secondary); }
 .rating-stars { display: flex; gap: 8px; margin: 18px 0 22px; }
-.rating-star { appearance: none; border: 1px solid var(--border); border-radius: var(--radius-control);
+.rating-star { appearance: none; border: 1px solid var(--border-strong); border-radius: var(--radius-control);
   width: 54px; height: 52px; background: var(--surface); color: var(--text-muted);
   display: grid; place-items: center; cursor: pointer; }
 .rating-star[data-filled="true"] { color: var(--warning); background: var(--warning-subtle); }
+.rating-star:disabled { cursor: not-allowed; }
 .rating-star:hover, .rating-star:focus-visible { border-color: var(--brand); }
 .rating-star:focus-visible, .rating-panel textarea:focus-visible {
   outline: 3px solid var(--focus); outline-offset: 2px; }
