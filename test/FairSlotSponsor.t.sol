@@ -193,8 +193,8 @@ contract FairSlotSponsorTest is Test {
     function testWillPayStepsOneThroughSix() public {
         PaymentContext memory ctx = _ctx();
         vm.prank(KEY);
-        assertEq(uint256(sponsor.preflight(ctx)), uint256(FairSlotSponsor.Reason.NotImplemented));
-        _denied(ctx, FairSlotSponsor.Reason.NotImplemented);
+        assertEq(uint256(sponsor.preflight(ctx)), uint256(FairSlotSponsor.Reason.MalformedCalldata));
+        _denied(ctx, FairSlotSponsor.Reason.MalformedCalldata);
         assertEq(sponsor.used(KEY), 0);
         assertEq(sponsor.spentWei(KEY), 0);
 

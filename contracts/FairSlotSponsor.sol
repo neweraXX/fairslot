@@ -6,15 +6,20 @@ import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
 import {Call, PaymentContext, IERC165, ISponsor} from "./interfaces/ISponsor.sol";
 import {ISponsorRegistry} from "./interfaces/ISponsorRegistry.sol";
 import {FairSlotBook} from "./FairSlotBook.sol";
+import {SponsorPolicy} from "./lib/SponsorPolicy.sol";
 
-/// @notice FS-A1 shell. Function-specific Book checks and successful authorization belong to FS-A2.
-contract FairSlotSponsor is Ownable, Pausable, IERC165, ISponsor {
+contract FairSlotSponsor is Ownable, Pausable, IERC165, ISponsor, SponsorPolicy {
     uint256 public constant MAX_CALLDATA = 16_384;
     uint256 public constant WATER_GAS = 1000 * 20_000_000;
 
+    // Keep this public enum in lockstep with SponsorPolicy.PolicyReason.
     enum Reason {
         None, Paused, SenderMismatch, WrongChain, BadCall, CallNotAllowed,
-        KeyLimit, KeyBudget, FeeTooHigh, GasTooHigh, NotImplemented
+        KeyLimit, KeyBudget, FeeTooHigh, GasTooHigh, MalformedCalldata,
+        BadExecutor, IntentExpired, OfferExpired, BadOffer, InvalidOffer, SlotTaken,
+        OfferRevoked, NonceUsed, BadShopSignature, BadOwnerSignature,
+        BadAction, BadStars, WrongBookingState, TooLateToCancel,
+        TooEarlyToRate, AlreadyRated
     }
 
     error Denied(Reason reason);
@@ -177,8 +182,19 @@ contract FairSlotSponsor is Ownable, Pausable, IERC165, ISponsor {
         }
         if (ctx.maxFeePerGas > maxFeeCap()) return Reason.FeeTooHigh;
         if (ctx.gasLimit > gasCap[selector]) return Reason.GasTooHigh;
-        // TODO FS-A2: decode the Book call and check signatures, nonce, deadline and Book state.
-        return Reason.NotImplemented;
+        try this.check(ctx) returns (Reason reason) { return reason; }
+        catch { return Reason.MalformedCalldata; }
+    }
+
+    /// @dev External self-call contains ABI decoding and Book reads so malformed data cannot escape.
+    function check(PaymentContext calldata ctx) external view returns (Reason) {
+        if (msg.sender != address(this)) revert Denied(Reason.BadCall);
+        bytes calldata data = ctx.calls[0].data;
+        bytes4 selector = bytes4(data[:4]);
+        FairSlotBook target = FairSlotBook(book);
+        if (selector == FairSlotBook.book.selector) return Reason(uint8(_checkBook(target, data, ctx.sender)));
+        if (selector == FairSlotBook.cancel.selector) return Reason(uint8(_checkCancel(target, data, ctx.sender)));
+        return Reason(uint8(_checkRate(target, data, ctx.sender)));
     }
 
     function preflight(PaymentContext calldata ctx) external view returns (Reason) {
@@ -186,6 +202,10 @@ contract FairSlotSponsor is Ownable, Pausable, IERC165, ISponsor {
     }
 
     function willPay(PaymentContext calldata ctx) external returns (bool) {
-        revert Denied(_preflight(ctx, msg.sender));
+        Reason reason = _preflight(ctx, msg.sender);
+        if (reason != Reason.None) revert Denied(reason);
+        used[ctx.sender] += 1;
+        spentWei[ctx.sender] += uint256(ctx.gasLimit) * ctx.maxFeePerGas;
+        return true;
     }
 }
