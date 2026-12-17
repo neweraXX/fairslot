@@ -148,7 +148,7 @@ describe("F3a booking flow", () => {
 
     expect(result.step).toBe("confirmed");
     expect(fakeChain.transactions.size).toBe(count);
-    expect(memory.size).toBe(0);
+    expect(memory.size).toBe(1);
   });
 
   it("returns UNKNOWN if the receipt remains absent and never resends", async () => {
@@ -184,7 +184,8 @@ describe("F3a booking flow", () => {
     const result = await resumeBooking(deps, input, () => undefined);
 
     expect(result.reason).toBe(reason);
+    expect(result.receiptStatus).toBe("reverted");
     expect(fakeChain.transactions.size).toBe(count);
-    expect(memory.size).toBe(1);
+    expect(memory.size).toBe(0);
   });
 });

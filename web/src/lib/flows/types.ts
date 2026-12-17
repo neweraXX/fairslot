@@ -38,6 +38,9 @@ export interface FlowState {
   step: BookingStage;
   skipped?: ("claim" | "permit")[];
   hash?: Hex;
+  owner?: Address;
+  /** Receipt knowledge for a booking hash; undefined for other flows. */
+  receiptStatus?: "pending" | "success" | "reverted";
   bookingId?: Hex;
   reason?: FlowFailure;
   message?: string;
@@ -59,6 +62,7 @@ export interface StoredPendingBooking {
   shopSignature: Hex;
   sessionAddress: Address;
   broadcastAt: number;
+  skipped?: FlowState["skipped"];
 }
 
 export interface BookingStorage {

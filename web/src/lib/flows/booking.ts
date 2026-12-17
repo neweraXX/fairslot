@@ -3,10 +3,11 @@ import type {
   StoredPendingBooking,
 } from "./types";
 import { classifyFlowError } from "./errors";
-import { encodePendingBooking, pendingBookingKey } from "./pending";
+import { completedBookingKey, encodePendingBooking, pendingBookingKey, readPendingBooking,
+  resolveBooking } from "./pending";
 import { ensureSessionKey } from "./session";
 
-export { readPendingBooking, resumeBooking } from "./pending";
+export { readPendingBooking, readCompletedBooking, resumeBooking } from "./pending";
 
 function emit(listener: StepListener, state: FlowState): FlowState {
   listener(state);
@@ -32,35 +33,6 @@ async function verifyAvailable(
   }
   if ((await deps.rpc.slotState(input.offer)) !== 0n) throw new Error("SlotTaken");
   return stale;
-}
-
-async function confirmBook(
-  deps: FlowDependencies, input: BookingInput, hash: `0x${string}`,
-): Promise<Pick<FlowState, "bookingId" | "evidence">> {
-  const receipt = await deps.rpc.receipt(hash);
-  if (!receipt) throw new Error(`TIMEOUT:${hash}`);
-  if (receipt.status !== "success") {
-    const context = await deps.evidenceContext(input.owner.address, {
-      eventName: "Booked", owner: input.owner.address,
-    });
-    const evidence = await deps.rpc.evidence(hash, context);
-    throw new Error(`${evidence.classifier ?? "UNKNOWN"}:${hash}`);
-  }
-  const booked = receipt.events.find((event) => event.name === "Booked");
-  const bookingId = booked?.args.bookingId as `0x${string}` | undefined;
-  const owner = booked?.args.owner as string | undefined;
-  if (!bookingId || owner?.toLowerCase() !== input.owner.address.toLowerCase()) {
-    throw new Error("BookedEventMismatch");
-  }
-  const context = await deps.evidenceContext(input.owner.address, {
-    eventName: "Booked", owner: input.owner.address, bookingId,
-  });
-  const evidence = await deps.rpc.evidence(hash, context);
-  if (evidence.validity !== "VALID" || evidence.status !== 1 ||
-      evidence.eventStatus !== "MATCHED") {
-    throw new Error(`EvidenceInvalid:${evidence.validity}:${evidence.eventStatus}`);
-  }
-  return { bookingId, evidence };
 }
 
 async function readSigningInputs(deps: FlowDependencies, input: BookingInput) {
@@ -111,9 +83,15 @@ export async function runBooking(
   const key = pendingBookingKey(input.owner.address, input.offer.offerId);
   let skipped: FlowState["skipped"];
   let payload: PermitBundle | undefined;
-  let broadcast = false;
+  let record: StoredPendingBooking | undefined;
   const step = (state: FlowState) => emit(onStep, { ...state, skipped });
   try {
+    // Only an unresolved send blocks a new one. A completed booking of the same offer (the slot was
+    // cancelled and offered again under the same offerId) must not be shown as this attempt's result.
+    const existing = readPendingBooking(deps.storage, input.owner.address, input.offer.offerId);
+    if (existing) return resolveBooking(deps, existing, onStep);
+    try { deps.storage.remove(completedBookingKey(input.owner.address, input.offer.offerId)); }
+    catch { /* A stale record is harmless: reload only reads it when no flow is running. */ }
     const prepared = await prepareBooking(deps, input, step, (value) => { skipped = value; });
     payload = prepared.payload;
     step({ step: "preflight" });
@@ -125,19 +103,17 @@ export async function runBooking(
       ? "The latest block timestamp may be stale." : undefined });
     assertCurrentAccount(deps, input);
     const hash = await deps.rpc.sendBook(input, payload);
-    broadcast = true;
-    const pending: StoredPendingBooking = {
+    record = {
       hash, owner: input.owner.address, offer: input.offer,
       shopSignature: input.shopSignature, sessionAddress: input.sessionKey.address,
-      broadcastAt: deps.clock.nowMilliseconds(),
+      broadcastAt: deps.clock.nowMilliseconds(), skipped,
     };
-    deps.storage.set(key, encodePendingBooking(pending));
-    step({ step: "confirming", hash });
-    const result = await confirmBook(deps, input, hash);
-    deps.storage.remove(key);
-    return step({ step: "confirmed", hash, ...result });
+    deps.storage.set(key, encodePendingBooking(record));
+    return resolveBooking(deps, record, onStep, "TIMEOUT");
   } catch (error) {
-    if (!broadcast && classifyFlowError(error).reason === "AccountChanged") {
+    if (record) return step({ step: "failed", reason: "UNKNOWN", hash: record.hash,
+      owner: record.owner, receiptStatus: "pending", message: classifyFlowError(error).message });
+    if (classifyFlowError(error).reason === "AccountChanged") {
       if (payload) payload.callData = undefined;
       payload = undefined;
     }
