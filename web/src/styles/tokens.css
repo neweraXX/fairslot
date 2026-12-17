@@ -1,22 +1,31 @@
+/* Skin "calm spa": warm bone neutrals + slate-blue brand. OKLCH sources in FEATURES-SKIN.md; hex are the
+   gamut-checked sRGB results. Token NAMES are a contract with every stylesheet; change values here only. */
 :root {
-  --canvas: #f8f9fb;
-  --surface: #fff;
-  --surface-subtle: #f8f9fb;
-  --surface-strong: #17191f;
+  --canvas: #f4f1ea;
+  --surface: #fdfcfa;
+  --surface-subtle: #f9f7f3;
+  --surface-strong: #173142;
   --on-strong: #fff;
-  --text: #17191f;
-  --text-secondary: #4b5563;
-  --text-muted: #626c7a;
-  --border: #dce1e7;
-  --border-strong: #aeb7c2;
-  --brand: #2956d7;
-  --brand-hover: #1e43b1;
+  --text: #231f19;
+  --text-secondary: #443f38;
+  --text-muted: #5b544c;
+  --border: #d5d0c9;
+  --border-strong: #857f76;
+  --brand: #2a617f;
+  --brand-hover: #1d506b;
   --on-brand: #fff;
-  --brand-subtle: #eef2ff;
-  --link: #244bc0;
-  --focus: #2956d7;
-  --radius-card: 16px;
-  --radius-control: 9px;
+  --brand-subtle: #e6f2fa;
+  --link: #0b4e6c;
+  --focus: #2a617f;
+  --accent: #c19d74;
+  --tint-1: #e3eef3;
+  --tint-2: #e4eee6;
+  --tint-3: #f1e8d9;
+  --tint-4: #ece5ee;
+  --shadow-card: 0 1px 2px rgb(35 31 25 / 6%), 0 8px 24px rgb(35 31 25 / 6%);
+  --font-display: ui-serif, "New York", "Iowan Old Style", Georgia, "Times New Roman", serif;
+  --radius-card: 18px;
+  --radius-control: 10px;
   --space-1: 8px;
   --space-2: 16px;
   --space-3: 24px;

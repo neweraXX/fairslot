@@ -1,7 +1,9 @@
 import { useEffect, useRef, type KeyboardEvent } from "react";
-import { CalendarDays, Clock3, Coins, Globe2, RotateCw, Sparkles } from "lucide-react";
+import { CalendarDays, Check, Clock3, Coins, Globe2, RotateCw, Sparkles } from "lucide-react";
 import { Badge, Button } from "../components/ui";
 import { FairSlotMark } from "../components/FairSlotMark";
+import { RoomIcon } from "../components/RoomIcon";
+import { SpaArt } from "../components/SpaArt";
 import { IS_MOCK } from "../config";
 import { bookingTime, dayLabel, localTimeZone, shortTime, slotCanReserve, slotKey, type Slot } from "../ui/format";
 
@@ -16,11 +18,9 @@ export function ShopInfo({ headingRef, loading }: {
   headingRef: (node: HTMLHeadingElement | null) => void; loading: boolean;
 }) {
   return <div className="shop-info">
-    <div className="shop-identity"><svg className="lumen-mark" viewBox="0 0 48 48" aria-hidden="true">
-      <rect width="48" height="48" rx="14" fill="#e9edff" />
-      <path d="M24 8c1 9 7 15 16 16-9 1-15 7-16 16-1-9-7-15-16-16C17 23 23 17 24 8Z" fill="#2956d7" />
-      <circle cx="24" cy="24" r="5" fill="white" />
-    </svg><div><strong>Lumen Spa</strong><Badge>Demo shop</Badge></div></div>
+    <SpaArt className="shop-art" />
+    <div className="shop-identity"><span className="lumen-mark" aria-hidden="true">L</span>
+      <div><strong>Lumen Spa</strong><Badge>Demo shop</Badge></div></div>
     <h1 ref={headingRef} tabIndex={-1}>Treatment room</h1>
     <p className="shop-duration"><Clock3 size={17} /> 30 minutes</p>
     <p className="shop-promise">Reserve with a 5 sUSD deposit. Cancel before the deadline for a full refund.</p>
@@ -69,7 +69,8 @@ export function RoomPanel({ available, room, loading, known, onChoose }: {
         return <button key={name} type="button" role="radio" aria-checked={room === name}
           className={`room-option${room === name ? " is-selected" : ""}`} disabled={!count || !known}
           onClick={() => onChoose(name)}>
-          <span className="room-option-main"><span className="room-radio" /><strong>{name}</strong></span>
+          <span className="room-option-main"><RoomIcon room={name} /><strong>{name}</strong>
+            {room === name && <Check className="room-check" size={18} aria-hidden="true" />}</span>
           <span className="room-count">
             {!known ? "Unknown" : count ? `${count} ${count === 1 ? "time" : "times"} left` : "Fully booked"}
           </span>
@@ -105,15 +106,18 @@ export function TimesPanel({ current, available, loading, relayError, wakingAtte
       </Button></div>
     {loading ? <>{wakingAttempt && <p className="shop-waking" role="status">
       Waking the setup service… Attempt {wakingAttempt} of 3
-    </p>}<div className="shop-skeleton" aria-label="Loading available times">
+    </p>}<div className="shop-state-art" aria-hidden="true"><SpaArt /></div>
+      <div className="shop-skeleton" aria-label="Loading available times">
       <span /><span /><span /><span /><span /><span />
     </div></> : relayError ? <div className="shop-message" role="alert">
+      <div className="shop-state-art" aria-hidden="true"><SpaArt /></div>
       <strong>Setup service is unavailable.</strong><p>Could not load available times.</p>
       <Button variant="secondary" onClick={() => void onRefresh?.()}>Retry</Button>
     </div> : headStale ? <div className="shop-message" role="alert">
       <strong>Chain data is stale; refresh</strong><p>Refresh the list before reserving.</p>
       <Button variant="secondary" onClick={() => void onRefresh?.()}>Refresh the list</Button>
     </div> : !available.length ? <div className="shop-message">
+      <div className="shop-state-art" aria-hidden="true"><SpaArt /></div>
       <strong>No open times right now</strong><p>Check again for new offers.</p>
       <Button variant="secondary" onClick={() => void onRefresh?.()}>Retry</Button>
     </div> : <div className="time-groups" ref={gridRef} onKeyDown={moveTime}>

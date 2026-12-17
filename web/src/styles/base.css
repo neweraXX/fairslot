@@ -1,12 +1,12 @@
 :root {
   color-scheme: light;
-  --on-strong-muted: oklch(90% 0.0481 270);
-  --danger: oklch(40% 0.12 25);
-  --danger-subtle: oklch(97% 0.0146 25);
-  --warning: oklch(40% 0.08 80);
-  --warning-subtle: oklch(97% 0.0272 80);
-  --success: oklch(40% 0.08 145);
-  --success-subtle: oklch(97% 0.02 145);
+  --on-strong-muted: #cfe0ea;
+  --danger: #7f2827;
+  --danger-subtle: #fdeeec;
+  --warning: #604008;
+  --warning-subtle: #fdf2dd;
+  --success: #235430;
+  --success-subtle: #e8f9eb;
   font-family:
     ui-sans-serif,
     system-ui,
@@ -49,7 +49,7 @@ input:focus-visible,
   min-height: 100vh;
 }
 .topbar {
-  height: 72px;
+  height: 64px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
   display: flex;
@@ -64,13 +64,14 @@ input:focus-visible,
   gap: 10px;
   text-decoration: none;
   color: var(--text);
-  font-weight: 700;
-  font-size: 18px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 22px;
   margin-right: auto;
 }
 .brand-mark {
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   color: var(--brand);
   flex: none;
 }
@@ -91,6 +92,8 @@ input:focus-visible,
   height: 8px;
   border-radius: 50%;
 }
+.topbar-judge { display: inline-flex; align-items: center; min-height: 44px;
+  font-size: var(--text-sm); font-weight: 600; white-space: nowrap; }
 .layout {
   max-width: 1200px;
   margin: 0 auto;
@@ -111,7 +114,8 @@ input:focus-visible,
   min-height: 260px;
 }
 .booking-column > h2 {
-  font-size: 20px;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
   margin: 0 0 20px;
 }
 .full-column {
@@ -128,6 +132,8 @@ input:focus-visible,
   margin: 0 0 8px;
 }
 h1 {
+  font-family: var(--font-display);
+  font-weight: 600;
   font-size: 30px;
   line-height: 1.2;
   letter-spacing: -0.025em;
