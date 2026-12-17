@@ -33,4 +33,16 @@ describe("the global status region for each confirmed flow", () => {
     show({ step: "confirmed", hash });
     expect(screen.getByRole("status")).toHaveTextContent("Confirmation unknown.");
   });
+  it("does not announce a booking when the connected owner differs from the event", () => {
+    const bookingId = `0x${"b".repeat(64)}` as `0x${string}`;
+    const slot = { id: "room-1", room: "Treatment room 1", start: 1800000000,
+      end: 1800001800, cancelBy: 1799998800, offerHash: hash };
+    const owner = "0x1111111111111111111111111111111111111111" as `0x${string}`;
+    const mismatched = evidence("Booked", { hash, events: [{ name: "Booked",
+      args: { bookingId, owner: "0x2222222222222222222222222222222222222222",
+        start: slot.start, end: slot.end } }] } as unknown as Partial<TxEvidence>);
+    render(<StatusRegion flow={{ step: "confirmed", hash, bookingId, evidence: mismatched }}
+      bookingOwner={owner} bookingSlot={slot} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Confirmation unknown.");
+  });
 });

@@ -14,6 +14,7 @@ import { BookingProgress } from "./BookingProgress";
 import { BookingFailure } from "./BookingFailure";
 import { ConfirmOfferSummary } from "./ConfirmOfferSummary";
 import { OfferCheckCard } from "./OfferCheckCard";
+import { hasMatchingBookingResult } from "../components/StatusRegion";
 
 export interface ConfirmBookingProps {
   headingRef: (node: HTMLHeadingElement | null) => void;
@@ -30,10 +31,9 @@ export interface ConfirmBookingProps {
 function ConfirmAction({ flow, ready, wallet, onRun }: {
   flow: FlowState; ready: boolean; wallet: WalletConnection | null; onRun: () => void;
 }) {
-  const working = !["idle", "failed", "confirmed"].includes(flow.step);
   return <div className="confirm-action">
     <Button disabled={!ready || !wallet || flow.step !== "idle"} onClick={onRun}>
-      {working ? "Working…" : "Confirm booking"}
+      Confirm booking
     </Button>
     {!wallet && <small>Connect a wallet to continue</small>}
     {wallet && !ready && <small>Offer checks must pass first</small>}
@@ -45,6 +45,7 @@ export function ConfirmBooking(props: ConfirmBookingProps) {
   const broadcast = !!flow.hash || flow.step === "confirmed";
   const verifiedChecks = useOfferChecks(slot, broadcast, props.checkOffer);
   const checks = verifiedChecks.map((check) => {
+    if (broadcast) return check;
     if (flow.reason === "SlotTaken" && check.label === "Slot is still open") {
       return { ...check, status: "failed" as const, detail: "This slot was just taken" };
     }
@@ -57,6 +58,7 @@ export function ConfirmBooking(props: ConfirmBookingProps) {
   const [countdown, setCountdown] = useState<number | null>(null);
   const retries = useRef(0);
   const lastStage = useRef<FlowState["step"]>("idle");
+  const resultRef = useRef<HTMLDivElement>(null);
   if (flow.step !== "failed") lastStage.current = flow.step;
   useEffect(() => {
     if (flow.step !== "failed" || flow.reason !== "RelayBusy" || retries.current >= 3) return;
@@ -72,32 +74,52 @@ export function ConfirmBooking(props: ConfirmBookingProps) {
     bookingId={flow.bookingId} owner={wallet?.address} slot={slot}
     onCopy={props.onCopy} copied={props.copied}
     evidence={flow.evidence} hash={flow.hash} depositHeld={heldDeposit(props.bookingRecord)} /> : null;
+  const resultVerified = hasMatchingBookingResult(flow, wallet?.address, slot);
+  useEffect(() => {
+    if (result) resultRef.current?.focus();
+  }, [flow.step, flow.bookingId]);
+  const left = <div className="confirm-left">
+      {broadcast ? <Card className="confirm-check-card confirm-check-history">
+        <h2>Checked before sending</h2>
+        <p className="muted">These checks were completed before the transaction was sent.</p>
+      </Card> : <OfferCheckCard checks={checks} onPick={pickAnother}
+        showAction={flow.reason !== "OfferExpired" && flow.reason !== "SlotTaken"} />}
+      <ConfirmOfferSummary slot={slot} checks={checks} sessionKeyAddress={props.sessionKeyAddress}
+        copied={props.copied} onCopy={props.onCopy} walletKind={wallet?.kind}
+        sent={broadcast} showOfferHash={flow.step === "idle"} />
+    </div>;
+  const side = <div className="confirm-side">
+      <Card className={result ? "confirm-progress-card" : "confirm-progress-card is-sticky"}>
+        {flow.step === "idle" && <ConfirmAction flow={flow} ready={ready}
+          wallet={wallet} onRun={props.onRun} />}
+        {flow.step === "failed" && <BookingFailure flow={flow} countdown={countdown}
+          onRetry={props.onRun} onCheck={props.onCheck} onPick={pickAnother}
+          onStart={props.onStartAgain} />}
+        <BookingProgress flow={flow} checks={checks} failedAt={lastStage.current}
+          resultVerified={resultVerified} />
+        {wallet && !broadcast && <Button variant="ghost" onClick={props.onDisconnect}>Disconnect</Button>}
+      </Card>
+      {!wallet && !broadcast && <Card><h2>Choose a wallet</h2>
+        <WalletChoice wallets={props.wallets} emailAvailable={props.emailAvailable}
+          emailState={props.emailState}
+          onEmailPrepare={props.onEmailPrepare} onConnect={props.connect} onBack={pickAnother}
+          continueVariant="secondary" showBack={false} />
+      </Card>}
+    </div>;
+  const details = <div className="confirm-grid">{flow.step !== "idle"
+    ? <>{side}{left}</> : <>{left}{side}</>}</div>;
   return <div className="confirm-page">
     {!broadcast && <button className="back-link" onClick={pickAnother}>Back to available times</button>}
-    <h1 ref={props.headingRef} tabIndex={-1}>Confirm your booking</h1>
-    <p className="lead">Review the verified offer before booking.</p>
-    <div className="confirm-grid">
-      <OfferCheckCard checks={checks} onPick={pickAnother}
-        showAction={flow.reason !== "OfferExpired" && flow.reason !== "SlotTaken"} />
-      <ConfirmOfferSummary slot={slot} checks={checks} sessionKeyAddress={props.sessionKeyAddress}
-        copied={props.copied} onCopy={props.onCopy} walletKind={wallet?.kind} />
-      <div className="confirm-side">
-        <Card className={result ? "confirm-progress-card" : "confirm-progress-card is-sticky"}>
-          <ConfirmAction flow={flow} ready={ready} wallet={wallet} onRun={props.onRun} />
-          {flow.step === "failed" && <BookingFailure flow={flow} countdown={countdown}
-            onRetry={props.onRun} onCheck={props.onCheck} onPick={pickAnother}
-            onStart={props.onStartAgain} />}
-          <BookingProgress flow={flow} checks={checks} failedAt={lastStage.current} />
-          {wallet && !broadcast && <Button variant="ghost" onClick={props.onDisconnect}>Disconnect</Button>}
-        </Card>
-        {!wallet && !broadcast && <Card><h2>Choose a wallet</h2>
-          <WalletChoice wallets={props.wallets} emailAvailable={props.emailAvailable}
-            emailState={props.emailState}
-            onEmailPrepare={props.onEmailPrepare} onConnect={props.connect} onBack={pickAnother}
-            continueVariant="secondary" showBack={false} />
-        </Card>}
-        {result}
-      </div>
-    </div>
+    <h1 ref={props.headingRef} tabIndex={-1}>{result && resultVerified
+      ? "Booking confirmed" : result || flow.step === "failed" && flow.hash ? "Confirmation unknown"
+        : flow.hash ? "Confirming your booking"
+        : flow.step === "failed" ? "Booking not sent" : "Confirm your booking"}</h1>
+    {result ? <><div ref={resultRef} tabIndex={-1} className="confirm-result" aria-label="Booking result">
+      {result}</div><details className="confirm-history"><summary>How it was confirmed</summary>
+      {details}</details></> : <><p className="lead">{flow.step === "idle"
+      ? "Review the verified offer before booking." : flow.step === "failed"
+        ? "Choose a next step below." : flow.hash
+          ? "The transaction was sent. Follow its status below." : "Follow your booking progress below."}</p>
+      {details}</>}
   </div>;
 }

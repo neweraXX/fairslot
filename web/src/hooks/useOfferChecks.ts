@@ -7,7 +7,7 @@ export const offerCheckLabels = [
   "Shop signature is valid", "Offer details match the shop",
   "Offer has not expired", "Slot is still open",
 ] as const;
-export type CheckStatus = "checking" | "passed" | "failed";
+export type CheckStatus = "checking" | "passed" | "failed" | "checked";
 export type OfferCheck = { label: string; status: CheckStatus; detail?: string };
 
 function checksFromErrors(errors: string[]): OfferCheck[] {
@@ -32,7 +32,7 @@ export function useOfferChecks(
   useEffect(() => {
     let live = true;
     if (watching) {
-      setChecks(offerCheckLabels.map((label) => ({ label, status: "passed" })));
+      setChecks(offerCheckLabels.map((label) => ({ label, status: "checked" })));
       return () => { live = false; };
     }
     setChecks(offerCheckLabels.map((label) => ({ label, status: "checking" })));
