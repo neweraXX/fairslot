@@ -1,4 +1,4 @@
-import { createPublicClient, custom, type Address, type Hex } from "viem";
+import { createPublicClient, custom, type Abi, type Address, type Hex } from "viem";
 import { JsonRpcClient } from "@sdk/rpc";
 import bookAbi from "@sdk/abi/FairSlotBook.json" with { type: "json" };
 import tokenAbi from "@sdk/abi/FairSlotToken.json" with { type: "json" };
@@ -28,6 +28,24 @@ export async function slotState(slotKey: Hex) {
     functionName: "slotState",
     args: [slotKey],
   });
+}
+const MULTICALL3 = "0xcA11bde05977b3631167028862bE2a173976CA11" as const;
+/** Reads many slots with one eth_call (Multicall3), so the shop page does not trip the RPC rate limit. */
+export async function slotStates(slotKeys: Hex[]): Promise<number[]> {
+  if (slotKeys.length === 0) return [];
+  try {
+    const states = await publicClient.multicall({
+      multicallAddress: MULTICALL3,
+      allowFailure: false,
+      contracts: slotKeys.map((slotKey) => ({
+        address: config.book, abi: bookAbi as Abi, functionName: "slotState", args: [slotKey],
+      })),
+    });
+    return states.map((state) => Number(state as number | bigint));
+  } catch {
+    // Multicall3 unavailable: read one by one (slower, same answers).
+    return Promise.all(slotKeys.map(async (key) => Number(await slotState(key))));
+  }
 }
 export async function bookingById(id: Hex) {
   return publicClient.readContract({
