@@ -80,7 +80,7 @@ export function ConfirmBooking(props: ConfirmBookingProps) {
       <OfferCheckCard checks={checks} onPick={pickAnother}
         showAction={flow.reason !== "OfferExpired" && flow.reason !== "SlotTaken"} />
       <ConfirmOfferSummary slot={slot} checks={checks} sessionKeyAddress={props.sessionKeyAddress}
-        copied={props.copied} onCopy={props.onCopy} />
+        copied={props.copied} onCopy={props.onCopy} walletKind={wallet?.kind} />
       <div className="confirm-side">
         <Card className={result ? "confirm-progress-card" : "confirm-progress-card is-sticky"}>
           <ConfirmAction flow={flow} ready={ready} wallet={wallet} onRun={props.onRun} />

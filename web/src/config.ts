@@ -1,4 +1,4 @@
-import { isAddress, type Address } from "viem";
+import { isAddress, type Address, type Hex } from "viem";
 import { DEMO_OFFER_POLICY } from "@sdk/offer-policy";
 
 const env = import.meta.env;
@@ -13,6 +13,10 @@ export const config = {
   explorerUrl: "https://atlantic.pharosscan.xyz",
   book: "0x19f36BcE7eD1837922262F54fcb704EE8aCb826c" as Address,
   token: "0xD40c93ebDAad21De7284CDCc7A49fb3Ff4482c1f" as Address,
+  // keccak256 of the deployed runtime code (read once from Atlantic at deployment). Evidence is checked
+  // against these fixed values, so a replaced contract fails instead of being trusted as "current".
+  bookCodeHash: "0x5874fd8ce0eb318244da2b9097dfaa65d1e4d821e0ec83f5a9026f3052d79083" as Hex,
+  tokenCodeHash: "0x9776b6b50a9f524d97ea6cc7da0a14d00ea0d68669717794cebf10b851a6eb07" as Hex,
   targetedSponsor: "0x78e4F60a08118F57b63f063bAC296cC38a4adA66" as Address,
   faucetSponsor: "0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356" as Address,
   challengeSponsor: "0xfa219F1493D5ee63cEbC266327E40F0A299D431B" as Address,

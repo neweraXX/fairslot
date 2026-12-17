@@ -135,7 +135,7 @@ export async function replayAttempt(attempt: Attempt): Promise<Replay> {
       Number(BigInt(receipt.status)) !== attempt.expectedStatus ||
       !same(tx.from, attempt.sender) || !same(tx.input.slice(0, 10), attempt.input) ||
       !same(tx.payer, attempt.payer) || tx.type !== "0x53" ||
-      !same(keccak256(bookCode), BOOK_CODE_HASH) || !same(keccak256(tokenCode), TOKEN_CODE_HASH) ||
+      !same(keccak256(bookCode), config.bookCodeHash) || !same(keccak256(tokenCode), config.tokenCodeHash) ||
       !sameLog(event, attempt.expectedEventTopics, attempt.expectedEventDataHash) ||
       !sameLog(transfer, attempt.expectedTransferTopics, attempt.expectedTransferDataHash) ||
       (attempt.action === "book" && tokenBefore - tokenAfter !== 5_000_000n) ||
@@ -206,8 +206,6 @@ export async function replayBoundary(attempt: BoundaryAttempt): Promise<Replay> 
 const balanceAbi = [{ type: "function", name: "balanceOf", stateMutability: "view",
   inputs: [{ name: "owner", type: "address" }], outputs: [{ type: "uint256" }] }] as const;
 
-const BOOK_CODE_HASH = "0x5874fd8ce0eb318244da2b9097dfaa65d1e4d821e0ec83f5a9026f3052d79083";
-const TOKEN_CODE_HASH = "0x9776b6b50a9f524d97ea6cc7da0a14d00ea0d68669717794cebf10b851a6eb07";
 interface RawTx {
   hash: Hex;
   blockHash: Hex;

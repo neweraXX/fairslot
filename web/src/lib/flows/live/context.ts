@@ -2,7 +2,6 @@
 import { keccak256, type Address } from "viem";
 import type { EvidenceContext } from "@sdk/evidence";
 import { isHeadStale, verifyOffer } from "@sdk/offer-check";
-import { publicClient } from "../../chain";
 import { config } from "../../../config";
 import type { BookingInput } from "../types";
 
@@ -30,18 +29,13 @@ export async function buildEvidenceContext(
   owner: Address,
   expectedAction: EvidenceContext["expectedAction"],
 ): Promise<EvidenceContext> {
-  const block = await publicClient.getBlock({ blockTag: "latest" });
-  const [bookCode, tokenCode] = await Promise.all([
-    publicClient.getCode({ address: config.book, blockNumber: block.number }),
-    publicClient.getCode({ address: config.token, blockNumber: block.number }),
-  ]);
-  if (!bookCode || !tokenCode) throw new Error("ContractCodeUnavailable");
+  // Fixed hashes from the deployment, not whatever code is on chain right now.
   return {
     owner,
     token: config.token,
     book: config.book,
     expectedAction,
-    expectedBookCodeHash: keccak256(bookCode),
-    expectedTokenCodeHash: keccak256(tokenCode),
+    expectedBookCodeHash: config.bookCodeHash,
+    expectedTokenCodeHash: config.tokenCodeHash,
   };
 }

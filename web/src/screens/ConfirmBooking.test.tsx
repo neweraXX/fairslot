@@ -134,6 +134,12 @@ describe("confirmation progress and recovery", () => {
     expect(screen.getByText("Booking receipt")).toBeInTheDocument();
     expect(container.querySelector(".confirm-progress-card")).not.toHaveClass("is-sticky");
   });
+  it("tells an email wallet user what one click signs, not that the wallet will show a hash", () => {
+    const email = { ...wallet, kind: "privy" } as unknown as WalletConnection;
+    render(<ConfirmBooking {...props({ step: "idle" })} wallet={email} />);
+    expect(screen.getByText(/Confirm signs with your email wallet/)).toHaveTextContent("exactly 5 sUSD");
+    expect(screen.queryByText(/Your wallet will show an offerHash/)).not.toBeInTheDocument();
+  });
   it("hides Back after a transaction hash exists", () => {
     render(<ConfirmBooking {...props({ step: "confirming", hash: `0x${"a".repeat(64)}` })} />);
     expect(screen.queryByRole("button", { name: "Back to available times" })).not.toBeInTheDocument();

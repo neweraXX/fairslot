@@ -7,9 +7,14 @@ import type { OfferCheck } from "../hooks/useOfferChecks";
 import type { Slot } from "../ui/format";
 import { formatTime } from "../ui/format";
 
-export function ConfirmOfferSummary({ slot, sessionKeyAddress, checks, copied, onCopy }: {
+const walletNote = "Your wallet will show an offerHash; it is the fingerprint of the details above.";
+const emailNote = (deposit: string) => `Confirm signs with your email wallet: demo tokens if needed, exactly ${deposit}`
+  + " as a deposit, and this booking. No extra wallet pop-ups."
+  + " The offerHash below is the fingerprint of the details above.";
+
+export function ConfirmOfferSummary({ slot, sessionKeyAddress, checks, copied, onCopy, walletKind }: {
   slot: Slot; sessionKeyAddress: Address | null; checks: OfferCheck[];
-  copied: string; onCopy: (value: string) => void;
+  copied: string; onCopy: (value: string) => void; walletKind?: string;
 }) {
   const deposit = slot.offer ? `${Number(slot.offer.deposit) / 1_000_000} sUSD` : "unknown";
   const fee = slot.offer ? `${slot.offer.feeBps / 100}% of deposit after service` : "unknown";
@@ -30,7 +35,7 @@ export function ConfirmOfferSummary({ slot, sessionKeyAddress, checks, copied, o
       <SummaryRow label="Book contract" value={config.book} mono />
       <SummaryRow label="Session key (K)" value={sessionKeyAddress ?? "Created when setup begins"} mono />
     </dl>
-    <p className="fine-print">Your wallet will show an offerHash; it is the fingerprint of the details above.</p>
+    <p className="fine-print">{walletKind === "privy" ? emailNote(deposit) : walletNote}</p>
     <div className="mono-copy"><code>{slot.offerHash}</code>
       <Button variant="ghost" onClick={() => onCopy(slot.offerHash)} aria-label="Copy offer hash">
         <Copy size={16} />{copied === slot.offerHash ? "Copied" : "Copy"}

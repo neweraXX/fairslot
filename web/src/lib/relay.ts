@@ -24,7 +24,7 @@ export async function relayRequest<T>(
       const response =
         import.meta.env.DEV && import.meta.env.VITE_MOCK === "1"
           ? await (await import("../mock/fakeRelay")).fakeRelay.fetch(url, init)
-          : await fetch(url, init);
+          : await fetch(url, { ...init, signal: init?.signal ?? AbortSignal.timeout(15_000) });
       if (response.ok) return (await response.json()) as T;
       if (![429, 503].includes(response.status))
         throw new Error(`Relay ${response.status}`);

@@ -1,4 +1,4 @@
-import type { Address, Hex } from "viem";
+import { keccak256, type Address, type Hex } from "viem";
 import { config } from "../../config";
 
 export interface FakeChainFaults {
@@ -39,6 +39,8 @@ export interface FakeTx {
 export const zero = "0x0000000000000000000000000000000000000000" as Address;
 export const codeBook = "0x600160005260206000f3" as Hex;
 export const codeToken = "0x600260005260206000f3" as Hex;
+// The fake chain serves this code, so the pinned deployment hashes must describe it (mock/tests only).
+Object.assign(config, { bookCodeHash: keccak256(codeBook), tokenCodeHash: keccak256(codeToken) });
 export const gasUsed = 90_000n;
 export const effectiveGasPrice = 1_000_000_000n;
 
