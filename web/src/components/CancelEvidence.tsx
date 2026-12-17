@@ -1,21 +1,12 @@
-import { useEffect, useState } from "react";
-import { Check, ChevronDown, Copy, ExternalLink } from "lucide-react";
+import { ChevronDown, Copy } from "lucide-react";
 import type { TxEvidence } from "@sdk/evidence";
 import type { Hex } from "viem";
-import { publicClient } from "../lib/chain";
-import { config } from "../config";
 import { useBookedTimestamp } from "../hooks/useBookedTimestamp";
-import { formatPros, formatSusd, formatTime } from "../ui/format";
+import { formatPros, formatSusd, formatTime, formatWei } from "../ui/format";
+import { isConfirmedOutcome, networkFeeCopy, outcomeStatus } from "../ui/bookingEvidence";
+import { TxOutcome } from "./TxOutcome";
 import { ResultCopyField } from "./ResultCopyField";
-import { Badge, Button, Card, Collapsible, CollapsibleContent, CollapsibleTrigger } from "./ui";
-
-function attribution(level: TxEvidence["feeAttribution"]): string {
-  if (level === "INFERRED_FROM_BALANCE") {
-    return "inferred from whole-block balance; internal transfers cannot be excluded on this RPC";
-  }
-  if (level === "SPONSOR_RESERVED") return "sponsor reservation recorded; actual fee debit unknown";
-  return "unknown; available evidence cannot attribute the network fee";
-}
+import { Button, Collapsible, CollapsibleContent, CollapsibleTrigger } from "./ui";
 
 function TechnicalDetails({ evidence, copied, onCopy }: {
   evidence: TxEvidence; copied: string; onCopy: (value: string) => void;
@@ -25,6 +16,20 @@ function TechnicalDetails({ evidence, copied, onCopy }: {
   return <Collapsible className="result-technical">
     <CollapsibleTrigger>Technical details <ChevronDown size={16} aria-hidden="true" /></CollapsibleTrigger>
     <CollapsibleContent>
+      <dl className="result-facts">
+        <div><dt>Your sUSD balance, whole block</dt><dd>{formatSusd(evidence.ownerTokenBalanceBefore)} →
+          {" "}{formatSusd(evidence.ownerTokenBalanceAfter)}</dd></div>
+        <div><dt>Your PROS balance, whole block</dt><dd>{formatPros(evidence.ownerBalanceBefore)} →
+          {" "}{formatPros(evidence.ownerBalanceAfter)}</dd></div>
+        <div><dt>Payer field</dt><dd>{evidence.payerField ?? "Not read"}</dd></div>
+        <div><dt>Designated sponsor</dt><dd>{evidence.payer ?? "Not read"}</dd></div>
+        <div><dt>Fee reservation upper bound</dt>
+          <dd>{formatWei(evidence.reservationUpperBoundWei)}</dd></div>
+        <div><dt>Fee attribution</dt><dd>{evidence.feeAttribution === "INFERRED_FROM_BALANCE"
+          ? "Inferred from whole-block balance; internal transfers cannot be excluded on this RPC."
+          : evidence.feeAttribution === "SPONSOR_RESERVED" ? "Sponsor reservation recorded; actual fee debit unknown."
+            : "Unknown. Available evidence cannot attribute the network fee."}</dd></div>
+      </dl>
       <Button variant="ghost" onClick={() => onCopy(raw)}>
         <Copy size={15} aria-hidden="true" />{copied === raw ? "Copied" : "Copy evidence JSON"}
       </Button>
@@ -37,52 +42,35 @@ export function CancelEvidence({ hash, evidence, copied, onCopy, bookedAt, booki
   hash: Hex; evidence: TxEvidence; copied: string; onCopy: (value: string) => void;
   bookedAt?: bigint | null; bookingId?: Hex; requestedAt?: number | null;
 }) {
-  const [refundedAt, setRefundedAt] = useState<bigint | null>(null);
   const chainBookedAt = useBookedTimestamp(bookingId, evidence.blockNumber);
-  useEffect(() => {
-    if (!evidence.blockNumber) return;
-    let active = true;
-    void publicClient.getBlock({ blockNumber: BigInt(evidence.blockNumber) })
-      .then((block) => { if (active) setRefundedAt(block.timestamp); })
-      .catch(() => { if (active) setRefundedAt(null); });
-    return () => { active = false; };
-  }, [evidence.blockNumber]);
-  const valid = evidence.validity === "VALID" && evidence.status === 1 &&
-    evidence.eventStatus === "MATCHED" && evidence.events?.some(
-      (event) => event.name === "CustomerCancelled");
-  return <Card className="result-card manage-result" aria-label="Cancellation refund evidence">
-    <Badge className="result-confirmed"><Check size={15} aria-hidden="true" />
-      {valid ? "Refunded" : "Refund status unknown"}</Badge>
-    <h3>{valid ? "Cancellation receipt" : "Cancellation needs verification"}</h3>
-    <p className="result-intro">{valid
-      ? "The refund was confirmed on-chain."
-      : "A matching cancellation event and receipt are required before showing a refund."}</p>
-    <ol className="manage-timeline">
-      <li><strong>Booked</strong><span>{bookedAt || chainBookedAt
-        ? formatTime(Number(bookedAt ?? chainBookedAt)) : "unknown"}</span></li>
-      <li><strong>Cancel requested</strong><span>{requestedAt ? formatTime(requestedAt / 1000) : "unknown"}</span></li>
-      <li><strong>Refunded</strong><span>{refundedAt ? formatTime(Number(refundedAt)) : "unknown"}</span></li>
-    </ol>
-    <section className="result-block result-payment" aria-label="Customer refund evidence">
-      <h4>Your wallet after the refund</h4>
-      <dl className="result-facts">
-        <div><dt>Your sUSD balance</dt><dd>{formatSusd(evidence.ownerTokenBalanceBefore)} →
-          {" "}{formatSusd(evidence.ownerTokenBalanceAfter)}</dd></div>
-        <div><dt>Your PROS balance</dt><dd>{formatPros(evidence.ownerBalanceBefore)} →
-          {" "}{formatPros(evidence.ownerBalanceAfter)}</dd></div>
-      </dl>
-    </section>
-    <section className="result-block">
-      <h4>Network fee</h4>
-      <dl className="result-facts">
-        <div><dt>Network payer</dt><dd>{evidence.payerField ?? "unknown"}</dd></div>
-        <div><dt>Fee attribution</dt><dd>{attribution(evidence.feeAttribution)}</dd></div>
-      </dl>
-      <ResultCopyField label="Transaction hash" value={hash} copied={copied} onCopy={onCopy} />
-      <a className="result-explorer" href={`${config.explorerUrl}/tx/${hash}`}
-        target="_blank" rel="noopener noreferrer">View transaction on Pharosscan
-        <ExternalLink size={15} aria-hidden="true" /></a>
-    </section>
-    <TechnicalDetails evidence={evidence} copied={copied} onCopy={onCopy} />
-  </Card>;
+  const event = evidence.events?.find((item) => item.name === "CustomerCancelled");
+  const transfer = evidence.events?.find((item) => item.name === "Transfer" &&
+    String(item.args.to).toLowerCase() === String(event?.args.owner).toLowerCase());
+  const owner = typeof event?.args.owner === "string" ? event.args.owner : undefined;
+  const expected = { kind: "cancel" as const, hash, bookingId, owner };
+  const amount = transfer ? formatSusd(String(transfer.args.value)) : "unknown";
+  const confirmed = !!bookingId && !!owner && !!transfer && amount !== "unknown" &&
+    isConfirmedOutcome(evidence, expected);
+  const status = outcomeStatus(evidence, expected, undefined, confirmed);
+  const title = status === "confirmed" ? `Cancelled and refunded ${amount} sUSD`
+    : status === "failed" ? "Cancellation transaction failed"
+      : status === "checking" ? "Checking refund result" : "Refund status unknown";
+  const fees = networkFeeCopy(evidence, owner);
+  return <TxOutcome kind="cancel" status={status} title={title} copied={copied} onCopy={onCopy}
+    txHash={hash} bookingId={bookingId} blockNumber={evidence.blockNumber}
+    blockTime={evidence.blockTimestamp} {...fees}
+    summary={<>
+      <p className="result-intro">{confirmed ? "The refund was confirmed on-chain."
+        : "A matching cancellation event and receipt are required before showing a refund."}</p>
+      {confirmed && <ResultCopyField label="Refund to" value={owner}
+        copied={copied} onCopy={onCopy} />}
+      <ol className="manage-timeline">
+        <li><strong>Booked</strong><span>{bookedAt || chainBookedAt
+          ? formatTime(Number(bookedAt ?? chainBookedAt)) : "unknown"}</span></li>
+        <li><strong>Sent</strong><span>{requestedAt ? formatTime(requestedAt / 1000) : "unknown"}</span></li>
+        <li><strong>{confirmed ? "Refunded" : "Refund not verified"}</strong>
+          <span>{evidence.blockTimestamp ? formatTime(Number(evidence.blockTimestamp)) : "Time not read"}</span></li>
+      </ol>
+    </>}
+    details={<TechnicalDetails evidence={evidence} copied={copied} onCopy={onCopy} />} />;
 }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { Address, Hex } from "viem";
 import type { TxEvidence } from "@sdk/evidence";
 import { BookingResult } from "./BookingResult";
@@ -7,7 +7,7 @@ import { config } from "../config";
 import { StatusRegion } from "../components/StatusRegion";
 import type { Slot } from "../ui/format";
 
-afterEach(() => { cleanup(); location.hash = "#/"; });
+afterEach(() => { cleanup(); location.hash = "#/"; vi.unstubAllGlobals(); });
 
 const bookingId = `0x${"b".repeat(64)}` as Hex;
 const hash = `0x${"a".repeat(64)}` as Hex;
@@ -18,7 +18,8 @@ const slot: Slot = { id: "room-1", room: "Room 1", start: 1800000000,
 function evidence(): TxEvidence {
   return {
     hash, status: 1, validity: "VALID", eventStatus: "MATCHED",
-    blockNumber: "1", blockHash: hash, transactionIndex: 0, chainId: 688689,
+    blockNumber: "1", blockHash: hash, blockTimestamp: "1800000000",
+    transactionIndex: 0, chainId: 688689,
     txType: "0x53", to: "0x2222222222222222222222222222222222222222",
     gasUsed: "21000", gasLimit: "100000", effectiveGasPrice: "1", feeWei: "21000",
     reservationUpperBoundWei: "100000", balanceScope: "whole_block", snapshotErrors: [],
@@ -51,7 +52,8 @@ describe("booking result evidence", () => {
   ] as Partial<TxEvidence>[]) ("does not confirm without verified matching evidence %#", (change) => {
     receipt(change);
     expect(screen.queryByRole("heading", { name: "Booking confirmed" })).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Booking status unknown" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Booking status unknown|Checking booking result/ }))
+      .toBeInTheDocument();
   });
   it("does not confirm without any evidence", () => {
     render(<BookingResult bookingId={bookingId} owner={owner} slot={slot} hash={hash}
@@ -67,18 +69,23 @@ describe("booking result evidence", () => {
     receipt({ ownerBalanceBefore: null, ownerBalanceAfter: null,
       ownerTokenBalanceBefore: null, ownerTokenBalanceAfter: null,
       senderBalanceBefore: null, senderBalanceAfter: null });
-    expect(screen.getByRole("heading", { name: "PROS payment unknown" })).toBeInTheDocument();
+    expect(screen.getByText("Network fee not verified yet")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Technical details" }));
     expect(screen.getAllByText("unknown → unknown")).toHaveLength(3);
-    expect(screen.queryByText("You paid 0 PROS")).not.toBeInTheDocument();
+    expect(screen.queryByText(/transaction: 0 PROS/)).not.toBeInTheDocument();
   });
   it("uses the verified Booked deposit when the record is not loaded yet", () => {
     render(<BookingResult bookingId={bookingId} owner={owner} slot={slot} hash={hash}
       evidence={evidence()} copied="" onCopy={vi.fn()} />);
     expect(screen.getByText("5 sUSD", { selector: "dd" })).toBeInTheDocument();
   });
-  it("shows formatted amounts, attribution caveat, explorer link and copy controls", () => {
+  it("shows block, fee, explorer link and copy controls", async () => {
     const onCopy = receipt();
-    expect(screen.getByRole("heading", { name: "You paid 0 PROS" })).toBeInTheDocument();
+    expect(screen.getByText("Network fee you paid for this transaction: 0 PROS"))
+      .toBeInTheDocument();
+    expect(screen.getByText("1", { selector: "dd" })).toBeInTheDocument();
+    expect(screen.queryByText("Time not read")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Technical details" }));
     expect(screen.getByText("50 → 45")).toBeInTheDocument();
     expect(screen.getByText("1,000,000,000,000,000,000 wei → 1,000,000,000,000,000,000 wei"))
       .toBeInTheDocument();
@@ -86,18 +93,32 @@ describe("booking result evidence", () => {
     const link = screen.getByRole("link", { name: /View transaction on Pharosscan/ });
     expect(link).toHaveAttribute("href", `${config.explorerUrl}/tx/${hash}`);
     expect(link).toHaveAttribute("target", "_blank");
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
     fireEvent.click(screen.getByRole("button", { name: "Copy booking id" }));
-    expect(onCopy).toHaveBeenCalledWith(bookingId);
-    fireEvent.click(screen.getByRole("button", { name: "Technical details" }));
+    await waitFor(() => expect(onCopy).toHaveBeenCalledWith(bookingId));
+    expect(writeText).toHaveBeenCalledWith(bookingId);
+    expect(screen.getByRole("button", { name: "Copy booking id" })).toHaveTextContent("Copied");
     fireEvent.click(screen.getByRole("button", { name: "Copy evidence JSON" }));
     expect(onCopy).toHaveBeenCalledWith(expect.stringContaining('"ownerBalanceBefore": "0"'));
   });
   it("explains UNKNOWN attribution and routes both actions", () => {
     receipt({ feeAttribution: "UNKNOWN" });
+    fireEvent.click(screen.getByRole("button", { name: "Technical details" }));
     expect(screen.getByText(/Available evidence cannot attribute/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Manage booking" }));
     expect(location.hash).toBe(`#/booking/${bookingId}`);
     fireEvent.click(screen.getByRole("button", { name: "Book another time" }));
     expect(location.hash).toBe("#/");
+  });
+  it("keeps confirmation when the block time could not be read", () => {
+    receipt({ blockTimestamp: null });
+    expect(screen.getByRole("heading", { name: "Booking confirmed" })).toBeInTheDocument();
+    expect(screen.getByText("Time not read")).toBeInTheDocument();
+  });
+  it("does not turn a reverted receipt green", () => {
+    receipt({ status: 0 });
+    expect(screen.getByRole("heading", { name: "Booking transaction failed" })).toBeInTheDocument();
+    expect(screen.queryByText("Confirmed", { selector: ".tx-status" })).not.toBeInTheDocument();
   });
 });

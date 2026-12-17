@@ -29,6 +29,8 @@ export interface EvidenceContext {
 
 export interface TxEvidence {
   hash: Hex; blockNumber: string | null; blockHash: Hex | null; transactionIndex: number | null;
+  /** Unix seconds from the canonical block containing this receipt, when readable. */
+  blockTimestamp?: string | null;
   chainId: number | null; txType: string | null; type?: string; status: number | null; from: Address | null; to: Address | null;
   payer: Address | null; payerField: string | null; gasUsed: string | null; gasLimit: string | null;
   effectiveGasPrice: string | null; feeWei: string | null; reservationUpperBoundWei: string | null;
@@ -197,6 +199,9 @@ export async function buildEvidence(rpc: JsonRpcClient, requestedHash: Hex, cont
 
   return {
     hash: requestedHash, blockNumber: blockNumber.toString(), blockHash: receipt.blockHash,
+    blockTimestamp: canonicalBlock?.hash?.toLowerCase() === receipt.blockHash.toLowerCase() &&
+      canonicalBlock.timestamp && /^0x[0-9a-f]+$/i.test(canonicalBlock.timestamp)
+      ? BigInt(canonicalBlock.timestamp).toString() : null,
     transactionIndex: transaction.transactionIndex ? Number(BigInt(transaction.transactionIndex)) : canonicalBlock?.transactions.findIndex((item) => typeof item !== "string" && item.hash.toLowerCase() === transaction.hash.toLowerCase()) ?? null,
     chainId, txType: transaction.type, type: transaction.type, status, from: transaction.from, to: transaction.to,
     payer: transaction.payer ?? null, payerField: transaction.payer ? "designated sponsor (tx field)" : null,

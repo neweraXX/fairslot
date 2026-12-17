@@ -40,7 +40,7 @@ const context: EvidenceContext = {
   expectedAction: { eventName: "Booked", owner, bookingId, amount: 5_000_000n, transferFrom: owner, transferTo: book, transferAmount: 5_000_000n },
 };
 
-function mock(overrides: { txHash?: Hex; txBlockHash?: Hex; receiptHash?: Hex; receiptBlockHash?: Hex; canonicalHash?: Hex; chainId?: Hex; bookCode?: Hex; tokenCode?: Hex; logs?: Array<{ address: Address; topics: Hex[]; data: Hex }>; omitLogs?: boolean; snapshotFail?: boolean; beforeBalance?: Hex; afterBalance?: Hex; nonceBefore?: Hex; nonceAfter?: Hex; receiptStatus?: Hex } = {}) {
+function mock(overrides: { txHash?: Hex; txBlockHash?: Hex; receiptHash?: Hex; receiptBlockHash?: Hex; canonicalHash?: Hex; blockTimestamp?: Hex | null; chainId?: Hex; bookCode?: Hex; tokenCode?: Hex; logs?: Array<{ address: Address; topics: Hex[]; data: Hex }>; omitLogs?: boolean; snapshotFail?: boolean; beforeBalance?: Hex; afterBalance?: Hex; nonceBefore?: Hex; nonceAfter?: Hex; receiptStatus?: Hex } = {}) {
   const fetcher: typeof fetch = async (_url, init) => {
     const request = JSON.parse(String(init?.body)) as { id: number; method: string; params: unknown[] };
     const txHash = overrides.txHash ?? hash;
@@ -48,7 +48,9 @@ function mock(overrides: { txHash?: Hex; txBlockHash?: Hex; receiptHash?: Hex; r
     switch (request.method) {
       case "eth_getTransactionByHash": result = { hash: txHash, blockNumber: "0x10", blockHash: overrides.txBlockHash ?? blockHash, transactionIndex: "0x2", type: "0x53", chainId: "0xa8231", from: owner, to: book, payer: shop, gas: "0x5208", maxFeePerGas: "0x3b9aca00" }; break;
       case "eth_getTransactionReceipt": result = { transactionHash: overrides.receiptHash ?? hash, blockNumber: "0x10", blockHash: overrides.receiptBlockHash ?? blockHash, status: overrides.receiptStatus ?? "0x1", gasUsed: "0x5208", effectiveGasPrice: "0x3b9aca00", ...(overrides.omitLogs ? {} : { logs: overrides.logs ?? [bookedLog(), transferLog()] }) }; break;
-      case "eth_getBlockByNumber": result = { hash: overrides.canonicalHash ?? blockHash, timestamp: "0x70000000", transactions: [{ hash, from: owner, to: book }] }; break;
+      case "eth_getBlockByNumber": result = { hash: overrides.canonicalHash ?? blockHash,
+        timestamp: overrides.blockTimestamp === undefined ? "0x70000000" : overrides.blockTimestamp,
+        transactions: [{ hash, from: owner, to: book }] }; break;
       case "eth_chainId": result = overrides.chainId ?? "0xa8231"; break;
       case "eth_getBalance": result = request.params[1] === "0xf" ? (overrides.beforeBalance ?? "0x100") : (overrides.afterBalance ?? "0x100"); break;
       case "eth_getTransactionCount": result = request.params[1] === "0xf" ? (overrides.nonceBefore ?? "0x1") : (overrides.nonceAfter ?? "0x1"); break;
@@ -71,6 +73,12 @@ test("validates canonical transaction hashes and Book/Token event evidence", asy
   assert.equal(evidence.transactionIndex, 2);
   assert.equal(evidence.reservationUpperBoundWei, (21_000n * 1_000_000_000n).toString());
   assert.equal(evidence.payerField, "designated sponsor (tx field)");
+  assert.equal(evidence.blockTimestamp, BigInt("0x70000000").toString());
+});
+test("block time failure does not invalidate matching receipt and event", async () => {
+  const evidence = await buildEvidence(mock({ blockTimestamp: null }), hash, context);
+  assert.equal(evidence.blockTimestamp, null);
+  assert.equal(evidence.validity, "VALID");
 });
 test("matches every Rated field and invalidates a wrong expected value", async () => {
   const ratedContext: EvidenceContext = { ...context,
@@ -122,6 +130,7 @@ test("marks INVALID when transaction and receipt block hashes disagree", async (
 test("marks INVALID when receipt block is no longer canonical", async () => {
   const evidence = await buildEvidence(mock({ canonicalHash: `0x${"88".repeat(32)}` as Hex }), hash, context);
   assert.ok(evidence.validityReasons.some((reason) => reason.includes("no longer canonical")));
+  assert.equal(evidence.blockTimestamp, null);
 });
 test("marks INVALID when RPC reports the wrong chain", async () => {
   const evidence = await buildEvidence(mock({ chainId: "0x1" }), hash, context);
