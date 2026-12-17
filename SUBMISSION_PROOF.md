@@ -87,6 +87,8 @@ Re-read independently after the run: O native balance 0 PROS and O transaction c
 
 Gasless costs the **system** more in total; the benefit is that the customer needs no PROS. The warm run reuses one customer wallet (a returning customer, not 10 independent users). The first warm run (`measure-2026-12-16T04-09-31-142Z`) is kept: its self-pay wallet was underfunded because of a bug in the measurement tool (since fixed), so only its sponsored half is valid.
 
+How to read the numbers: "Customer PROS" is the change in the customer's (owner O) own PROS balance, read from the chain. The raw measurement table's "Customer tx" column counts transactions the session key K sent on the customer's behalf (the owner only signs typed data), so it is not O's transaction count; O's transaction count is shown only in the web E2E evidence. In the Judge view, VALID means the receipt re-read from the chain matches the recorded fields (block, status, sender, payer, type, function selector); it does not by itself prove sponsor quota accounting or isolation, which section 4 explains and which RPC without trace cannot show.
+
 ## 7. Reproduce
 
 Everything runs in Docker; nothing is installed on the host.
