@@ -20,16 +20,16 @@
   margin: 8px 0 20px; color: var(--text-muted); font-size: 13px; }
 .rating-comment-meta span:last-child { white-space: nowrap; }
 .rating-panel > .button { min-height: 48px; margin-right: 10px; }
+.rating-pending-note { margin: 10px 0 0; color: var(--text-secondary); }
 .rating-progress { border-top: 1px solid var(--border); margin-top: 24px; padding-top: 8px; }
 .rating-progress .button { margin-top: 16px; }
 .rating-result-stars { color: var(--text); font-size: 19px; font-weight: 700; margin: 12px 0 6px; }
 .rating-recorded p:last-child { color: var(--text-secondary); }
-.rating-receipt { border-top: 1px solid var(--border); margin-top: 20px; padding-top: 20px; }
-.rating-receipt > p:not(.rating-result-stars) { color: var(--text-secondary); }
-.rating-receipt .result-explorer { margin-top: 16px; }
+.rating-panel > .tx-outcome { margin-top: 20px; }
+.rating-panel .manage-stepper { margin-top: 12px; }
 @media (max-width: 600px) {
   .rating-panel { padding: 20px 18px; margin-top: 16px; }
-  .rating-stars { gap: 5px; }
-  .rating-star { width: 48px; height: 48px; }
+  .rating-stars { gap: 5px; flex-wrap: wrap; }
+  .rating-star { width: 48px; height: 48px; flex: 0 0 48px; }
   .rating-panel > .button { width: 100%; margin: 0 0 10px; }
 }

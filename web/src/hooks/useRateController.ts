@@ -110,7 +110,13 @@ export function useRateController(route: Route, wallet: WalletConnection | null,
       if (!key) { emit({ step: "failed", reason: "PreflightBlocked",
         message: "Session storage unavailable. Try again." }); return; }
       setSelection({ stars, comment });
-      await runRate(createLiveFlowDependencies(() => wallet.signer), {
+      const deps = createLiveFlowDependencies(() => wallet.signer);
+      const prepareRate = deps.rpc.prepareRate;
+      deps.rpc.prepareRate = (...args) => {
+        emit({ step: "bookIntent" });
+        return prepareRate(...args);
+      };
+      await runRate(deps, {
         bookingId, owner: wallet.signer, sessionKey: privateKeyToAccount(key), stars, comment,
       }, emit);
     } finally { if (active.current === identity) active.current = ""; }
