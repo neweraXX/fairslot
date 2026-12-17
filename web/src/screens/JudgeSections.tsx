@@ -7,7 +7,7 @@ import { formatPros, formatSusd } from "../ui/format";
 export const github = "https://github.com/neweraXX/fairslot/blob/main/";
 const verify = 'docker run --rm -v "$PWD":/work -w /work ' +
   '-e RPC_URL=https://atlantic.dplabs-internal.com node:22-bookworm ' +
-  'npm run cli -- verify --evidence sdk/test/fixtures/atlantic-0x53-txs.json';
+  'npm run cli -- verify --evidence evidence/receipts-2026-12-17.json';
 
 export function percentOver(measurement: MeasurementSummary): string {
   const self = BigInt(measurement.selfPaySystemFeeMedianWei);

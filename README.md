@@ -29,7 +29,7 @@ Re-check the recorded Atlantic evidence against the live chain (read-only, no ke
 
 ```sh
 docker run --rm -v "$PWD":/work -w /work -e RPC_URL=https://atlantic.dplabs-internal.com \
-  node:22-bookworm npm run cli -- verify --evidence sdk/test/fixtures/atlantic-0x53-txs.json
+  node:22-bookworm npm run cli -- verify --evidence evidence/receipts-2026-12-17.json
 ```
 
 ## CLI
@@ -37,7 +37,7 @@ docker run --rm -v "$PWD":/work -w /work -e RPC_URL=https://atlantic.dplabs-inte
 Set `RPC_URL` for live commands. Live measurement and boundary runs also need `FUNDER_PRIVATE_KEY`; never place it in the repository. Gas price caps are integer wei values.
 
 ```sh
-npm run cli -- verify --evidence sdk/test/fixtures/atlantic-0x53-txs.json
+npm run cli -- verify --evidence evidence/receipts-2026-12-17.json
 npm run cli -- measure --cycles 10 --mode both --payer 0x... --dry-run
 npm run cli -- measure --cycles 10 --mode both --payer 0x... --gas-price-cap 2000000000
 npm run cli -- boundary --dry-run
