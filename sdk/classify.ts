@@ -16,6 +16,13 @@ export type Classification =
   | "SUCCESS"
   | "UNKNOWN";
 
+export const VOUCHER_SPONSOR = "0x8971c1e3fe62b68c54928eff8f89d81b37f462e3";
+export function payerLabel(payer: string | null | undefined): string | null {
+  if (!payer) return null;
+  return payer.toLowerCase() === VOUCHER_SPONSOR
+    ? `FairSlotVoucherSponsor (${payer})` : "designated sponsor (tx field)";
+}
+
 export interface ClassifyInput {
   rpcErrorCode?: number;
   timedOut?: boolean;

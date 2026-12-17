@@ -11,6 +11,8 @@ export async function preparePreflight(
   data: Hex,
   key: BookingInput["sessionKey"],
 ): Promise<void> {
+  // Voucher fields are determined after the relay responds; sendBookAction preflights the final tx.
+  if (config.voucherSponsor) return;
   const [nonce, fees] = await Promise.all([
     rpc.call<Hex>("eth_getTransactionCount", [key.address, "pending"]),
     quoteFees(rpc, transactionOptions.gasPriceCap),

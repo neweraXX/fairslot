@@ -1,6 +1,10 @@
-import type { Hex } from "viem";
+import { decodeFunctionResult, encodeFunctionData, parseAbi, type Hex, type LocalAccount } from "viem";
+import { chooseSponsor } from "@sdk/sponsor-select";
+import { sendVoucherTransaction } from "@sdk/voucher-send";
+import { sendSponsoredTransaction } from "@sdk/sponsored-send";
 import { config } from "../../../config";
 import { rpc } from "../../chain";
+import { requestVoucher } from "../../relay";
 
 export const zeroBytes32 = `0x${"00".repeat(32)}` as Hex;
 export const transactionOptions = {
@@ -10,6 +14,57 @@ export const transactionOptions = {
   sponsorGasLimitCap: 10_000_000n,
   waitForReceipt: false,
 };
+
+const gasCapAbi = parseAbi(["function gasCap(bytes4) view returns (uint64)"]);
+const bookDenials = new Set([
+  "ZeroAddress", "BadOffer", "OfferExpired", "OfferIsRevoked", "SlotTaken",
+  "NotExecutor", "NotOwner", "IntentExpired", "BadSignature", "NonceUsed",
+  "WrongState", "TooLate", "TooEarly", "AlreadyRated", "InsufficientBalance",
+  "FeeOnTransferUnsupported", "NotTreasury", "BadAction", "BadStars",
+  "InsufficientAllowance",
+]);
+
+export async function sendBookAction(
+  account: LocalAccount, data: Hex, action: "book" | "cancel" | "rate" = "book",
+): Promise<Hex> {
+  const targeted = () => sendSponsoredTransaction(
+    transactionOptions, account, config.customerSponsor, "0x", config.book, data,
+  ).then((sent) => sent.hash);
+  if (!config.voucherSponsor) return targeted();
+  const choice = await chooseSponsor({ rpc, registry: config.sponsorRegistry,
+    targetedSponsor: config.customerSponsor, voucherSponsor: config.voucherSponsor,
+    minHeadroomWei: config.sponsorMinHeadroomWei, action });
+  if (choice.kind !== "voucher" || choice.maxGasPrice === undefined) return targeted();
+  const selector = data.slice(0, 10) as Hex;
+  let voucher;
+  let nonce: bigint;
+  let gasCap: bigint;
+  try {
+    const capData = encodeFunctionData({ abi: gasCapAbi, functionName: "gasCap", args: [selector] });
+    const [nonceHex, capHex] = await Promise.all([
+      rpc.call<Hex>("eth_getTransactionCount", [account.address, "pending"]),
+      rpc.call<Hex>("eth_call", [{ to: choice.sponsor, data: capData }, "latest"]),
+    ]);
+    nonce = BigInt(nonceHex);
+    gasCap = decodeFunctionResult({ abi: gasCapAbi, functionName: "gasCap", data: capHex });
+    if (gasCap === 0n) return targeted();
+    voucher = await requestVoucher({ k: account.address, txNonce: nonce,
+      to: config.book, data, gasLimit: gasCap, maxFeePerGas: choice.maxGasPrice });
+  } catch { return targeted(); }
+  if ("denied" in voucher) {
+    if (bookDenials.has(voucher.denied)) throw new Error(voucher.denied);
+    return targeted();
+  }
+  // The relay must not change the sponsor or price selected against Registry state.
+  if (voucher.sponsor.toLowerCase() !== choice.sponsor.toLowerCase() ||
+    voucher.maxFeePerGas !== choice.maxGasPrice || voucher.gasLimit > gasCap) {
+    return targeted();
+  }
+  return sendVoucherTransaction({ rpc, chainId: config.chainId, account,
+    nonce, sponsor: choice.sponsor, to: config.book, data,
+    sig: voucher.sig, gasLimit: voucher.gasLimit,
+    maxFeePerGas: voucher.maxFeePerGas });
+}
 
 export function splitSignature(signature: Hex) {
   const bytes = signature.slice(2);

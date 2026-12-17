@@ -57,6 +57,7 @@ export class FakeChainTransactions extends FakeChainCalls {
       payer: tx.payer,
       nonce: tx.nonce,
       data: tx.data,
+      raw,
       blockNumber: this.blockNumber,
       status,
       logs: this.faults.wrongBookedEmitter
