@@ -129,3 +129,14 @@ export async function resumeBooking(
     message: "No booking transaction is available to check. Please try again." });
   return resolveBooking(deps, record, onStep);
 }
+
+/** After a cancel is confirmed, earlier completed-booking markers of this owner must not resurface on reload. */
+export function clearCompletedBookings(owner: string): void {
+  try {
+    const prefix = `${completedPrefix}${owner.toLowerCase()}:`;
+    for (let index = sessionStorage.length - 1; index >= 0; index -= 1) {
+      const key = sessionStorage.key(index);
+      if (key?.startsWith(prefix)) sessionStorage.removeItem(key);
+    }
+  } catch { /* Storage unavailable: nothing to clear. */ }
+}

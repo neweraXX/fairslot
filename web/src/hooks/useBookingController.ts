@@ -3,7 +3,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { config } from "../config";
 import { getSessionKey } from "../lib/sessionKey";
 import { createLiveFlowDependencies } from "../lib/flows/live";
-import { readCompletedBooking, readPendingBooking, runBooking } from "../lib/flows/booking";
+import { readPendingBooking, runBooking } from "../lib/flows/booking";
 import type { FlowState, StoredPendingBooking } from "../lib/flows/types";
 import type { WalletConnection } from "../lib/wallet/types";
 import type { Slot } from "../ui/format";
@@ -22,8 +22,9 @@ export function useBookingController(
     let deps;
     try {
       deps = createLiveFlowDependencies(() => wallet.signer);
-      pending.current = readPendingBooking(deps.storage, wallet.address, selected.offer.offerId)
-        ?? readCompletedBooking(deps.storage, wallet.address, selected.offer.offerId);
+      // Only an unresolved send is resumed. A completed record of the same offer belongs to an earlier
+      // booking (the slot reopens under the same offerId after a cancel) and must not be shown as this one.
+      pending.current = readPendingBooking(deps.storage, wallet.address, selected.offer.offerId) ?? null;
     } catch {
       setFlow({ step: "failed", reason: "PreflightBlocked",
         message: "Session storage is unavailable. Please enable it and try again." });

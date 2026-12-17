@@ -7,7 +7,7 @@ import { completedBookingKey, encodePendingBooking, pendingBookingKey, readPendi
   resolveBooking } from "./pending";
 import { ensureSessionKey } from "./session";
 
-export { readPendingBooking, readCompletedBooking, resumeBooking } from "./pending";
+export { readPendingBooking, readCompletedBooking, resumeBooking, clearCompletedBookings } from "./pending";
 
 function emit(listener: StepListener, state: FlowState): FlowState {
   listener(state);

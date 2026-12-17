@@ -122,3 +122,26 @@ it("blocks another send when an unresolved hash exists only in memory", async ()
   expect(result.current.flow.hash).toBe(unknown.hash);
   expect(runBooking).toHaveBeenCalledOnce();
 });
+
+it("sends a new booking when only an earlier completed record exists for the same offer", async () => {
+  const owner = "0x1111111111111111111111111111111111111111";
+  const offer = { shop: owner as `0x${string}`,
+    resourceId: keccak256(toBytes(config.resources[0]!)),
+    start: 1800000000n, end: 1800001800n, cancelBy: 1799998800n,
+    deposit: 5000000n, feeBps: 300, offerId: 7n, expiry: 1799999400n };
+  sessionStorage.setItem(`fairslot.completed-booking:${owner.toLowerCase()}:7`,
+    JSON.stringify({ hash: `0x${"a".repeat(64)}`, owner, offer,
+      shopSignature: `0x${"b".repeat(130)}`, sessionAddress: owner, broadcastAt: 1 },
+    (_key, value: unknown) => typeof value === "bigint" ? value.toString() : value));
+  const wallet = { kind: "demo", address: owner,
+    signer: { address: owner, signTypedData: vi.fn() }, disconnect: vi.fn() } as WalletConnection;
+  const { result } = renderHook(() => useBookingController(wallet, vi.fn()));
+  await act(async () => result.current.setSelected({ id: offer.resourceId,
+    room: "Treatment room 1", start: Number(offer.start), end: Number(offer.end),
+    cancelBy: Number(offer.cancelBy), offerHash: `0x${"a".repeat(64)}`,
+    offer, signature: `0x${"b".repeat(130)}` }));
+  vi.mocked(runBooking).mockResolvedValue({ step: "idle" });
+  await act(async () => result.current.run());
+  expect(runBooking).toHaveBeenCalledOnce();
+  expect(resumeBooking).not.toHaveBeenCalled();
+});

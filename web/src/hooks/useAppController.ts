@@ -8,6 +8,7 @@ import { useWallet } from "./useWallet";
 import { useLatestBlock } from "./useLatestBlock";
 import { useBookingController } from "./useBookingController";
 import { useCancelController } from "./useCancelController";
+import { clearCompletedBookings } from "../lib/flows/booking";
 import { useRateController } from "./useRateController";
 import { sampleSlots } from "../ui/sampleSlots";
 import type { Slot } from "../ui/format";
@@ -38,6 +39,7 @@ export function useAppController() {
     chain.setState(record.state === 1 ? "FUNDED" : "unknown");
   });
   const cancel = useCancelController(route, walletState.wallet, chain.record, booking.setFlow, () => {
+    if (walletState.wallet) clearCompletedBookings(walletState.wallet.address);
     chain.setState("CUSTOMER_CANCELLED");
     chain.refresh();
   });
