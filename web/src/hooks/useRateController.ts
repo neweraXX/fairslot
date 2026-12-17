@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { Address, Hex, LocalAccount } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import type { TypedSigner } from "@sdk/signer";
@@ -29,62 +29,92 @@ function pendingInput(bookingId: Hex, owner: Address): RateInput {
     sessionKey: {} as LocalAccount, stars: 0 };
 }
 
-export function useRateController(route: Route, wallet: WalletConnection | null,
-  record: BookingRecord | null, refresh: () => void) {
-  const [flow, setFlow] = useState<FlowState>(idle);
-  const [selection, setSelection] = useState({ stars: 0, comment: "" });
-  const active = useRef(false);
-  const retries = useRef(0);
-  const resumed = useRef("");
-  const bookingId = route.name === "booking" ? route.id as Hex : null;
-  const owner = record?.owner;
-  const saved = () => bookingId && owner
-    ? createLiveFlowDependencies(() => null).storage.get(pendingRateKey(owner, bookingId)) : null;
-  const emit = (next: FlowState) => {
+function readPending(owner?: Address, bookingId?: Hex | null): string | null | undefined {
+  if (!bookingId || !owner) return null;
+  try { return createLiveFlowDependencies(() => null).storage.get(pendingRateKey(owner, bookingId)); }
+  catch { return undefined; }
+}
+
+function rateEmitter(identity: string, currentIdentity: { current: string }, retries: { current: number },
+  setFlow: Dispatch<SetStateAction<FlowState>>,
+  setSelection: Dispatch<SetStateAction<{ stars: number; comment: string }>>, refresh: () => void) {
+  return (next: FlowState) => {
+    if (currentIdentity.current !== identity) return;
     setFlow(next.reason === "RelayBusy" && retries.current >= 3
       ? { ...next, message: "RelayBusy: automatic retry limit reached" } : next);
+    if (next.step === "confirmed") {
+      const rated = next.evidence?.events?.find((event) => event.name === "Rated");
+      const stars = Number(rated?.args.stars);
+      if (Number.isInteger(stars) && stars >= 1 && stars <= 5)
+        setSelection((value) => ({ ...value, stars }));
+    }
     if (next.step === "confirmed" || next.reason === "AlreadyRated") refresh();
   };
-  const checkStatus = async () => {
-    const pending = saved();
-    if (!bookingId || !owner || active.current || !pending) return;
-    active.current = true;
-    try {
-      const stars = pendingStars(pending);
-      if (stars) setSelection((value) => ({ ...value, stars }));
-      await runRate(createLiveFlowDependencies(() => wallet?.signer ?? null),
-        pendingInput(bookingId, owner), emit);
-    } finally { active.current = false; }
-  };
-  useEffect(() => {
-    if (!bookingId || !owner) return;
-    const key = pendingRateKey(owner, bookingId);
-    if (resumed.current === key) return;
-    if (resumed.current) {
-      setFlow(idle);
-      setSelection({ stars: 0, comment: "" });
-      retries.current = 0;
-    }
-    resumed.current = key;
-    if (saved()) void checkStatus();
-  }, [bookingId, owner]);
-  const run = async (stars = selection.stars, comment = selection.comment) => {
-    if (!wallet || !bookingId || !record || active.current || saved()) return;
-    active.current = true;
-    try {
-      const key = getSessionKey();
-      if (!key) { emit({ step: "failed", reason: "UNKNOWN", message: "Session storage unavailable" }); return; }
-      setSelection({ stars, comment });
-      await runRate(createLiveFlowDependencies(() => wallet.signer), {
-        bookingId, owner: wallet.signer, sessionKey: privateKeyToAccount(key), stars, comment,
-      }, emit);
-    } finally { active.current = false; }
-  };
+}
+
+function useRateRetry(flow: FlowState, run: () => Promise<void>, retries: { current: number }) {
   useEffect(() => {
     if (flow.step !== "failed" || flow.reason !== "RelayBusy" || flow.hash || retries.current >= 3) return;
     const seconds = retrySeconds(flow.message);
     const timer = window.setTimeout(() => { retries.current += 1; void run(); }, seconds * 1000);
     return () => window.clearTimeout(timer);
   }, [flow]);
+}
+
+export function useRateController(route: Route, wallet: WalletConnection | null,
+  record: BookingRecord | null, refresh: () => void) {
+  const [flow, setFlow] = useState<FlowState>(idle);
+  const [selection, setSelection] = useState({ stars: 0, comment: "" });
+  const active = useRef("");
+  const retries = useRef(0);
+  const resumed = useRef("");
+  const bookingId = route.name === "booking" ? route.id as Hex : null;
+  const owner = record?.owner;
+  const identity = `${bookingId ?? ""}:${owner?.toLowerCase() ?? ""}:${wallet?.address.toLowerCase() ?? ""}`;
+  const currentIdentity = useRef(identity);
+  currentIdentity.current = identity;
+  const saved = () => readPending(owner, bookingId);
+  const emit = rateEmitter(identity, currentIdentity, retries, setFlow, setSelection, refresh);
+  const checkStatus = async () => {
+    const pending = saved();
+    if (!bookingId || !owner || active.current === identity || !pending) return;
+    active.current = identity;
+    try {
+      const stars = pendingStars(pending);
+      if (stars) setSelection((value) => ({ ...value, stars }));
+      await runRate(createLiveFlowDependencies(() => wallet?.signer ?? null),
+        pendingInput(bookingId, owner), emit);
+    } finally { if (active.current === identity) active.current = ""; }
+  };
+  useEffect(() => {
+    if (resumed.current && resumed.current !== identity) {
+      setFlow(idle);
+      setSelection({ stars: 0, comment: "" });
+      retries.current = 0;
+    }
+    resumed.current = identity;
+    if (!bookingId || !owner) return;
+    if (saved()) void checkStatus();
+  }, [identity]);
+  const run = async (stars = selection.stars, comment = selection.comment) => {
+    if (!wallet || !bookingId || !record || active.current === identity) return;
+    const pending = saved();
+    if (pending === undefined) {
+      emit({ step: "failed", reason: "PreflightBlocked", message: "Session storage unavailable. Try again." });
+      return;
+    }
+    if (pending) { await checkStatus(); return; }
+    active.current = identity;
+    try {
+      const key = getSessionKey();
+      if (!key) { emit({ step: "failed", reason: "PreflightBlocked",
+        message: "Session storage unavailable. Try again." }); return; }
+      setSelection({ stars, comment });
+      await runRate(createLiveFlowDependencies(() => wallet.signer), {
+        bookingId, owner: wallet.signer, sessionKey: privateKeyToAccount(key), stars, comment,
+      }, emit);
+    } finally { if (active.current === identity) active.current = ""; }
+  };
+  useRateRetry(flow, run, retries);
   return { flow, run, checkStatus, selection, setSelection };
 }

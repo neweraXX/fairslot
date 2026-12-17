@@ -84,6 +84,25 @@ describe("F5a cancellation flow", () => {
     expect(rpc.sendCancel).toHaveBeenCalledOnce();
   });
 
+  it("checks an existing pending cancellation instead of broadcasting again", async () => {
+    const { deps, rpc } = setup({ receipt: null });
+    await run(deps);
+    expect(await run(deps)).toMatchObject({ step: "failed", reason: "UNKNOWN", hash });
+    expect(rpc.sendCancel).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the pending hash when receipt or refund balance RPC throws", async () => {
+    for (const stage of ["receipt", "tokenBalanceAt"] as const) {
+      const { deps, rpc, memory, key } = setup();
+      if (stage === "receipt") rpc.receipt.mockRejectedValueOnce(new Error("RPC unavailable"));
+      else rpc.tokenBalanceAt.mockImplementationOnce(async () => 45_000_000n)
+        .mockRejectedValueOnce(new Error("RPC unavailable"));
+      expect(await run(deps)).toMatchObject({ step: "failed", reason: "UNKNOWN", hash });
+      expect(memory.has(key)).toBe(true);
+      expect(rpc.sendCancel).toHaveBeenCalledOnce();
+    }
+  });
+
   it("resumes after a reload by looking the hash up, without sending again", async () => {
     const first = setup({ receipt: null });
     await run(first.deps);
@@ -105,22 +124,37 @@ describe("F5a cancellation flow", () => {
     expect(rpc.receipt).not.toHaveBeenCalled();
   });
 
-  it("classifies a reverted cancellation from the evidence and keeps the hash in the state", async () => {
+  it("classifies a known revert, clears pending and allows a fresh attempt", async () => {
     for (const classifier of ["SPONSOR_DECLINED", "APPROVED_APP_REVERT"] as const) {
-      const { deps, memory, key } = setup({
+      const { deps, rpc, memory, key } = setup({
         receipt: { status: "reverted", blockNumber: 101n, events: [] },
         evidence: { ...validEvidence, classifier },
       });
       const result = await run(deps);
-      expect(result).toMatchObject({ step: "failed", reason: classifier, hash });
+      expect(result).toMatchObject({ step: "failed", reason: classifier });
+      expect(result.hash).toBeUndefined();
+      expect(result.message).toContain("the deposit was not refunded by this transaction");
       expect(memory.has(key)).toBe(false);
+      expect((await run(deps)).step).toBe("failed");
+      expect(rpc.sendCancel).toHaveBeenCalledTimes(2);
     }
   });
 
   it("keeps the hash on an evidence mismatch after broadcast", async () => {
     const { deps } = setup({ evidence: { ...validEvidence, validity: "INVALID" } });
     const result = await run(deps);
-    expect(result).toMatchObject({ step: "failed", hash });
+    expect(result).toMatchObject({ step: "failed", reason: "UNKNOWN", hash });
+  });
+
+  it("resumes with the saved owner even when the connected account changes", async () => {
+    const { deps, rpc } = setup({ receipt: null, account: () => other.address });
+    const key = pendingCancelKey(owner.address, bookingId);
+    deps.storage.set(key, JSON.stringify({ hash, owner: owner.address, bookingId,
+      amount: "5000000", balanceBefore: "45000000", broadcastAt: 1 }));
+    expect(await resumeCancel(deps, { bookingId, owner: owner.address }, () => undefined))
+      .toMatchObject({ step: "failed", reason: "UNKNOWN", hash });
+    expect(rpc.receipt).toHaveBeenCalledWith(hash);
+    expect(rpc.sendCancel).not.toHaveBeenCalled();
   });
 
   it("stops and stores nothing when the wallet changes before the broadcast", async () => {

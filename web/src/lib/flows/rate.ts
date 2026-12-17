@@ -43,18 +43,16 @@ function validateRating(record: BookingRecord, input: RateInput, timestamp: bigi
     throw new Error("RatingNotAllowed:TooEarly");
 }
 
-function matchingRatedEvent(receipt: Awaited<ReturnType<FlowDependencies["rpc"]["receipt"]>>,
-  pending: PendingRate): boolean {
-  const event = receipt?.events.find((entry) => entry.name === "Rated" &&
-    entry.address.toLowerCase() === config.book.toLowerCase());
-  if (!event) return false;
-  const args = event.args;
-  return String(args.bookingId).toLowerCase() === pending.bookingId.toLowerCase() &&
-    String(args.owner).toLowerCase() === pending.owner.toLowerCase() &&
-    String(args.shop).toLowerCase() === pending.shop.toLowerCase() &&
-    Number(args.stars) === pending.stars &&
-    String(args.commentHash).toLowerCase() === pending.commentHash.toLowerCase() &&
-    args.shopCancelled === pending.shopCancelled;
+function matchingRatedEvent(receipt: NonNullable<Awaited<ReturnType<FlowDependencies["rpc"]["receipt"]>>>,
+  pending: PendingRate) {
+  return receipt.events.find((event) => event.name === "Rated" &&
+    event.address.toLowerCase() === config.book.toLowerCase() &&
+    String(event.args.bookingId).toLowerCase() === pending.bookingId.toLowerCase() &&
+    String(event.args.owner).toLowerCase() === pending.owner.toLowerCase() &&
+    String(event.args.shop).toLowerCase() === pending.shop.toLowerCase() &&
+    Number(event.args.stars) === pending.stars &&
+    String(event.args.commentHash).toLowerCase() === pending.commentHash.toLowerCase() &&
+    event.args.shopCancelled === pending.shopCancelled);
 }
 
 async function confirmRate(deps: FlowDependencies, pending: PendingRate,
@@ -64,8 +62,14 @@ async function confirmRate(deps: FlowDependencies, pending: PendingRate,
   const receipt = await deps.rpc.receipt(pending.hash);
   if (!receipt) return emit(onStep, { step: "failed", reason: "UNKNOWN",
     message: `Confirmation unknown: ${pending.hash}`, hash: pending.hash });
-  if (receipt.status !== "success") throw new Error(`APPROVED_APP_REVERT:${pending.hash}`);
-  if (!matchingRatedEvent(receipt, pending)) throw new Error("RatedEventMismatch");
+  if (receipt.status !== "success") {
+    deps.storage.remove(key);
+    return emit(onStep, { step: "failed", reason: "APPROVED_APP_REVERT",
+      message: "Rating transaction failed; the deposit was not refunded by this transaction. " +
+        `Transaction: ${pending.hash}` });
+  }
+  const rated = matchingRatedEvent(receipt, pending);
+  if (!rated) throw new Error("RatedEventMismatch");
   const context = await deps.evidenceContext(pending.owner, {
     eventName: "Rated", owner: pending.owner, bookingId: pending.bookingId,
     shop: pending.shop, stars: pending.stars, commentHash: pending.commentHash,
@@ -76,13 +80,15 @@ async function confirmRate(deps: FlowDependencies, pending: PendingRate,
     evidence.eventStatus !== "MATCHED") throw new Error("RatingEvidenceMismatch");
   deps.storage.remove(key);
   return emit(onStep, { step: "confirmed", hash: pending.hash,
-    bookingId: pending.bookingId, evidence });
+    bookingId: pending.bookingId,
+    evidence: { ...evidence, events: [rated, ...(evidence.events ?? [])] } });
 }
 
 export async function runRate(deps: FlowDependencies, input: RateInput,
   onStep: StepListener): Promise<FlowState> {
+  const key = pendingRateKey(input.owner.address, input.bookingId);
+  let broadcastHash: Hex | undefined;
   try {
-    const key = pendingRateKey(input.owner.address, input.bookingId);
     const saved = deps.storage.get(key);
     if (saved) {
       const pending = JSON.parse(saved) as PendingRate;
@@ -101,12 +107,17 @@ export async function runRate(deps: FlowDependencies, input: RateInput,
     if (deps.accountAddress().toLowerCase() !== input.owner.address.toLowerCase())
       throw new Error("AccountChanged");
     await ensureSessionKey(deps, input.sessionKey, deps.activationWait);
+    if (deps.accountAddress().toLowerCase() !== input.owner.address.toLowerCase())
+      throw new Error("AccountChanged");
     const nonce = await deps.rpc.bookNonce(input.owner.address);
     const signature = await deps.rpc.prepareRate(input, nonce, hash);
     emit(onStep, { step: "preflight" });
     await deps.rpc.preflightRate(input, signature);
+    if (deps.accountAddress().toLowerCase() !== input.owner.address.toLowerCase())
+      throw new Error("AccountChanged");
     emit(onStep, { step: "sending" });
     const txHash = await deps.rpc.sendRate(input, signature);
+    broadcastHash = txHash;
     const pending: PendingRate = { hash: txHash, owner: input.owner.address,
       bookingId: input.bookingId, stars: input.stars, commentHash: hash,
       shop: record.shop!, shopCancelled: record.state === 3,
@@ -114,6 +125,11 @@ export async function runRate(deps: FlowDependencies, input: RateInput,
     deps.storage.set(key, JSON.stringify(pending));
     return await confirmRate(deps, pending, onStep);
   } catch (error) {
+    let saved: string | null = null;
+    try { saved = deps.storage.get(key); } catch { /* Use the in-memory broadcast hash. */ }
+    const pendingHash = broadcastHash ?? (saved ? (JSON.parse(saved) as PendingRate).hash : undefined);
+    if (pendingHash) return emit(onStep, { step: "failed", reason: "UNKNOWN", hash: pendingHash,
+      message: `Confirmation unknown: ${pendingHash}` });
     return emit(onStep, classifyFlowError(error));
   }
 }

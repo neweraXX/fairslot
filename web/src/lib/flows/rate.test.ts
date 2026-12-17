@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { keccak256, stringToBytes, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import type { TxEvidence } from "@sdk/evidence";
-import { runRate } from "./rate";
+import { pendingRateKey, runRate } from "./rate";
 import type { FlowDependencies, FlowReceipt, RateInput } from "./types";
 
 const owner = privateKeyToAccount(`0x${"11".repeat(32)}`);
@@ -140,13 +140,52 @@ describe("runRate", () => {
     expect(memory.size).toBe(0);
   });
 
+  it("keeps the pending hash when receipt or evidence RPC throws", async () => {
+    for (const stage of ["receipt", "evidence"] as const) {
+      const { deps, rpc, memory } = setup();
+      rpc[stage].mockRejectedValueOnce(new Error("RPC unavailable"));
+      expect(await runRate(deps, input(), () => undefined))
+        .toMatchObject({ step: "failed", reason: "UNKNOWN", hash });
+      expect(memory.has(pendingRateKey(owner.address, bookingId))).toBe(true);
+      expect(rpc.sendRate).toHaveBeenCalledOnce();
+    }
+  });
+
+  it("ends a known revert and permits a new rating attempt", async () => {
+    const { deps, rpc, memory } = setup();
+    rpc.receipt.mockResolvedValueOnce({ status: "reverted", blockNumber: 101n, events: [] });
+    const result = await runRate(deps, input(), () => undefined);
+    expect(result).toMatchObject({ step: "failed", reason: "APPROVED_APP_REVERT" });
+    expect(result.hash).toBeUndefined();
+    expect(result.message).toContain("the deposit was not refunded by this transaction");
+    expect(memory.size).toBe(0);
+    expect((await runRate(deps, input(), () => undefined)).step).toBe("confirmed");
+    expect(rpc.sendRate).toHaveBeenCalledTimes(2);
+  });
+
+  it("puts the matched Rated event into the confirmed result", async () => {
+    const { deps } = setup();
+    const result = await runRate(deps, input(), () => undefined);
+    expect(result.evidence?.events?.[0]).toMatchObject({ name: "Rated", args: { stars: 5 } });
+  });
+
+  it("does not sign if the connected account changes during session setup", async () => {
+    const { deps, rpc } = setup();
+    let reads = 0;
+    deps.accountAddress = () => ++reads > 1 ? key.address : owner.address;
+    expect(await runRate(deps, input(), () => undefined))
+      .toMatchObject({ step: "failed", reason: "AccountChanged" });
+    expect(rpc.prepareRate).not.toHaveBeenCalled();
+  });
+
   it("rejects mismatched event and keeps pending", async () => {
     const { deps, rpc, memory } = setup();
     rpc.receipt.mockResolvedValueOnce({ status: "success", blockNumber: 101n,
       events: [{ name: "Rated", address: "0x19f36BcE7eD1837922262F54fcb704EE8aCb826c",
         args: { bookingId, owner: owner.address, shop, stars: 4,
           commentHash: zeroHash, shopCancelled: false } }] });
-    expect((await runRate(deps, input(), () => undefined)).reason).toBe("UNKNOWN");
+    expect(await runRate(deps, input(), () => undefined))
+      .toMatchObject({ step: "failed", reason: "UNKNOWN", hash });
     expect(rpc.evidence).not.toHaveBeenCalled();
     expect(memory.size).toBe(1);
   });
