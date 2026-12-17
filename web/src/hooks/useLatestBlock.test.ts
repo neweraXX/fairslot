@@ -53,6 +53,17 @@ describe("booking read snapshot", () => {
     await waitFor(() => expect(result.current.state).toBe("FUNDED"));
   });
 
+  it("keeps the same booking's record while re-reading after refresh", async () => {
+    getBlock.mockResolvedValue({ number: 123n, timestamp: 300n });
+    readContract.mockResolvedValue(row());
+    const { result } = renderHook(() => useLatestBlock(route(idA), null));
+    await waitFor(() => expect(result.current.state).toBe("FUNDED"));
+    const owner = result.current.record?.owner;
+    act(() => result.current.refresh());
+    expect(result.current.record?.owner).toBe(owner);
+    await waitFor(() => expect(result.current.state).toBe("FUNDED"));
+  });
+
   it("does not present an empty contract record as a zero deposit", async () => {
     getBlock.mockResolvedValue({ number: 123n, timestamp: 300n });
     readContract.mockResolvedValue(row(0));

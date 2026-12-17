@@ -37,7 +37,10 @@ export function useLatestBlock(route: Route, _wallet: WalletConnection | null) {
   useEffect(() => {
     if (!id) return;
     let cancelled = false;
-    setReading({ id, state: "loading", record: null, timestamp: null, blockNumber: null });
+    // Keep the previous record of the same booking while re-reading, so owner/identity do not
+    // flicker and flow recovery (cancel confirmation) is not reset by a refresh.
+    setReading((value) => value?.id === id ? { ...value, state: "loading" }
+      : { id, state: "loading", record: null, timestamp: null, blockNumber: null });
     void (async () => {
       try {
         const block = await publicClient.getBlock({ blockTag: "latest" });
@@ -68,7 +71,6 @@ export function useLatestBlock(route: Route, _wallet: WalletConnection | null) {
       id, state: value?.id === id ? value.state : "unknown", record,
       timestamp: null, blockNumber: null,
     })),
-    refresh: () => { setReading({ id, state: "loading", record: null,
-      timestamp: null, blockNumber: null }); setRevision((value) => value + 1); },
+    refresh: () => { setRevision((value) => value + 1); },
   };
 }
