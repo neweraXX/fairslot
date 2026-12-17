@@ -7,7 +7,9 @@ import { RelayEngine, type LedgerRow, type RelayAdapter } from "./engine.js";
 import { createRelayHttpServer } from "./http.js";
 import { DEMO_OFFER_POLICY } from "../sdk/offer-policy.js";
 import { OfferService } from "./offers.js";
-import { parsePrivateKey } from "./env.js";
+import { parsePrivateKey, parseVoucherEnvironment } from "./env.js";
+import { HttpVoucherRpc } from "./voucher-rpc.js";
+import { VoucherService } from "./voucher.js";
 
 function requiredEnvironment(name: string): string {
   const value = process.env[name];
@@ -153,6 +155,12 @@ const engine = new RelayEngine(
 );
 
 const offersEnabled = process.env.RELAY_OFFERS_ENABLED === "true";
+const voucherEnvironment = parseVoucherEnvironment(process.env);
+const voucherService = voucherEnvironment ? new VoucherService(engine, new HttpVoucherRpc(rpcUrl), {
+  ...voucherEnvironment,
+  book: requiredEnvironment("OFFERS_BOOK_ADDRESS") as Address,
+  chainId,
+}) : undefined;
 const offerService = offersEnabled ? new OfferService({
   enabled: true,
   privateKey: parsePrivateKey("SHOP_DEMO_PRIVATE_KEY", process.env.SHOP_DEMO_PRIVATE_KEY),
@@ -180,6 +188,7 @@ const server = createRelayHttpServer(engine, {
   disableCleanupTimer: false,
   retryAfterSeconds: Number(process.env.RELAY_RETRY_AFTER_SECONDS ?? "10"),
   ...(offerService ? { offers: offerService } : {}),
+  ...(voucherService ? { voucher: voucherService } : {}),
 });
 
 server.listen(port, "0.0.0.0", () => {

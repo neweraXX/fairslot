@@ -320,7 +320,7 @@ test("ten concurrent activation requests for one K broadcast only once", async (
   assert.equal(state.broadcasts, 1);
 });
 
-test("GET /healthz answers 200 even with an unlisted Host header and returns no data", async (context) => {
+test("GET /healthz answers 200 even with an unlisted Host header and reports disabled voucher", async (context) => {
   const { baseUrl } = await startServer(context);
   const { port } = new URL(baseUrl);
   const result = await new Promise<{ status: number; body: string }>((resolve, reject) => {
@@ -336,5 +336,5 @@ test("GET /healthz answers 200 even with an unlisted Host header and returns no 
     request.end();
   });
   assert.equal(result.status, 200);
-  assert.equal(result.body, "ok");
+  assert.deepEqual(JSON.parse(result.body).voucher, { enabled: false, sponsor: null });
 });
