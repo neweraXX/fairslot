@@ -1,0 +1,61 @@
+{
+  "startedAt": "2026-12-17T01:43:37.222Z",
+  "chainId": 688689,
+  "steps": [
+    {
+      "label": "deploy",
+      "hash": "0x86bc5306db1ed927e4777c1bb7862b8443969cabd47414856773a5815245026f",
+      "status": "success",
+      "block": 34823277,
+      "gasUsed": 2378709
+    },
+    {
+      "label": "setManager",
+      "hash": "0x32f8f34d2f7df3103e7d6a5be415eef54fe370a0b1f637081035662e16fa2a26",
+      "status": "success",
+      "block": 34823285,
+      "gasUsed": 46694
+    },
+    {
+      "label": "setAllowed book",
+      "hash": "0xb03cb99f0d5d7a374949be8039023ab66d088767c98d59e67a932ac67ab982d4",
+      "status": "success",
+      "block": 34823293,
+      "gasUsed": 69278
+    },
+    {
+      "label": "setAllowed cancel",
+      "hash": "0xdb44b6974a4433db885aefa3cf3fb635b4aa752742aeeed1947938b70923a84e",
+      "status": "success",
+      "block": 34823301,
+      "gasUsed": 69322
+    },
+    {
+      "label": "setAllowed rate",
+      "hash": "0x0e354e3a729a2124daf9130beb0777bba57eeda9b8e4c2b44c302042b833fbea",
+      "status": "success",
+      "block": 34823310,
+      "gasUsed": 69354
+    },
+    {
+      "label": "fundVault (ERC-165 probes run inside lockFor)",
+      "hash": "0x49a39875308610df34014cf39c74ccb131fe298cf3f39f3e09dcf5b0b1b492b9",
+      "status": "success",
+      "block": 34823318,
+      "gasUsed": 80544
+    }
+  ],
+  "sponsor": "0xd1b8d027817fb88708695e362ec0e91b9127e2fd",
+  "book": "0x19f36BcE7eD1837922262F54fcb704EE8aCb826c",
+  "registry": "0x6971878d08a820dcd2ac83a879752788ade4f6c5",
+  "owner": "0xBE8BCFBB873497E1E9D51dA7E4d9DC6Eced8ebbf",
+  "fundVault": "accepted",
+  "lockedBalanceOf": "1000000000000000",
+  "maxGasPriceOf": "0",
+  "supports": {
+    "0x01ffc9a7": true,
+    "0xffffffff": false,
+    "0x1e0cf379": true
+  },
+  "deployerSpentWei": "3713901000000000"
+}
