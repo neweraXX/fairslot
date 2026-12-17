@@ -127,6 +127,13 @@ describe("confirmation progress and recovery", () => {
     expect(values.onRun).toHaveBeenCalledOnce();
     vi.useRealTimers();
   });
+  it("keeps the progress card sticky before the result and releases it once the result shows", () => {
+    const { container, rerender } = render(<ConfirmBooking {...props({ step: "idle" })} />);
+    expect(container.querySelector(".confirm-progress-card")).toHaveClass("is-sticky");
+    rerender(<ConfirmBooking {...props({ step: "confirmed", bookingId: `0x${"b".repeat(64)}` } as FlowState)} />);
+    expect(screen.getByText("Booking receipt")).toBeInTheDocument();
+    expect(container.querySelector(".confirm-progress-card")).not.toHaveClass("is-sticky");
+  });
   it("hides Back after a transaction hash exists", () => {
     render(<ConfirmBooking {...props({ step: "confirming", hash: `0x${"a".repeat(64)}` })} />);
     expect(screen.queryByRole("button", { name: "Back to available times" })).not.toBeInTheDocument();
