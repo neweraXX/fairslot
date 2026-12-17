@@ -48,12 +48,19 @@ async function prepareCancellation(deps: FlowDependencies, input: CancelInput, o
   return { record, before, signature };
 }
 
-async function failedReceipt(deps: FlowDependencies, pending: PendingCancel): Promise<never> {
-  const context = await deps.evidenceContext(pending.owner, {
-    eventName: "CustomerCancelled", owner: pending.owner,
-  });
-  const evidence = await deps.rpc.evidence(pending.hash, context);
-  throw new Error(`${evidence.classifier ?? "UNKNOWN"}:${pending.hash}`);
+async function failedReceipt(deps: FlowDependencies, pending: PendingCancel,
+  onStep: StepListener): Promise<FlowState> {
+  let reason: FlowState["reason"] = "APPROVED_APP_REVERT";
+  try {
+    const context = await deps.evidenceContext(pending.owner, {
+      eventName: "CustomerCancelled", owner: pending.owner,
+    });
+    const evidence = await deps.rpc.evidence(pending.hash, context);
+    if (evidence.classifier === "SPONSOR_DECLINED") reason = "SPONSOR_DECLINED";
+  } catch { /* Receipt status already proves this transaction failed. */ }
+  return emit(onStep, { step: "failed", reason,
+    message: "Cancellation transaction failed; the deposit was not refunded by this transaction. " +
+      `Transaction: ${pending.hash}` });
 }
 
 async function confirmCancel(
@@ -69,7 +76,7 @@ async function confirmCancel(
   const key = pendingCancelKey(pending.owner, pending.bookingId);
   if (receipt.status !== "success") {
     deps.storage.remove(key);
-    return failedReceipt(deps, pending);
+    return failedReceipt(deps, pending, onStep);
   }
   const cancelled = receipt.events.find((event) => event.name === "CustomerCancelled");
   if (!cancelled || String(cancelled.args.bookingId).toLowerCase() !== pending.bookingId.toLowerCase() ||
@@ -94,19 +101,35 @@ async function confirmCancel(
 export async function runCancel(
   deps: FlowDependencies, input: CancelInput, onStep: StepListener,
 ): Promise<FlowState> {
+  const key = pendingCancelKey(input.owner.address, input.bookingId);
+  let broadcastHash: Hex | undefined;
   try {
+    const saved = deps.storage.get(key);
+    if (saved) {
+      const pending = JSON.parse(saved) as PendingCancel;
+      if (pending.owner?.toLowerCase() !== input.owner.address.toLowerCase() ||
+        pending.bookingId?.toLowerCase() !== input.bookingId.toLowerCase())
+        throw new Error("PendingCancelMismatch");
+      return await confirmCancel(deps, pending, onStep);
+    }
     const { record, before, signature } = await prepareCancellation(deps, input, onStep);
     assertCurrentAccount(deps, input);
     emit(onStep, { step: "sending" });
     const hash = await deps.rpc.sendCancel(input, signature);
+    broadcastHash = hash;
     const pending: PendingCancel = {
       hash, owner: input.owner.address, bookingId: input.bookingId,
       amount: record.amount.toString(), balanceBefore: before.toString(),
       broadcastAt: deps.clock.nowMilliseconds(),
     };
-    deps.storage.set(pendingCancelKey(pending.owner, pending.bookingId), JSON.stringify(pending));
+    deps.storage.set(key, JSON.stringify(pending));
     return await confirmCancel(deps, pending, onStep);
   } catch (error) {
+    let saved: string | null = null;
+    try { saved = deps.storage.get(key); } catch { /* Use the in-memory broadcast hash. */ }
+    const pendingHash = broadcastHash ?? (saved ? (JSON.parse(saved) as PendingCancel).hash : undefined);
+    if (pendingHash) return emit(onStep, { step: "failed", reason: "UNKNOWN", hash: pendingHash,
+      message: `Confirmation unknown: ${pendingHash}` });
     return emit(onStep, classifyFlowError(error));
   }
 }
@@ -120,6 +143,8 @@ export async function resumeCancel(
   try {
     return await confirmCancel(deps, JSON.parse(saved) as PendingCancel, onStep);
   } catch (error) {
-    return emit(onStep, classifyFlowError(error));
+    return emit(onStep, { step: "failed", reason: "UNKNOWN",
+      hash: (JSON.parse(saved) as PendingCancel).hash,
+      message: `Confirmation unknown: ${(error as Error).message}` });
   }
 }
