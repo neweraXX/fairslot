@@ -33,4 +33,4 @@ docker run --rm -v "$PWD":/work -w /work/web mcr.microsoft.com/playwright:v1.58.
 
 ## Known limits
 
-This build covers the shop, wallet choice (demo wallet, browser wallet, email through Privy), booking, result, cancel, rating, shop statistics and the judge view. It runs against the real Atlantic chain through the relay, and against an in-memory chain with `VITE_MOCK=1` for tests. Email login is lazy-loaded and only appears when Privy accepts the site's origin; its sign-in and the on-chain rating transaction have not yet been exercised from the browser, so treat them as untested on the live chain.
+This build covers the shop, wallet choice (demo wallet, browser wallet, email through Privy), booking, result, cancel, rating, shop statistics and the judge view. It runs against the real Atlantic chain through the relay, and against an in-memory chain with `VITE_MOCK=1` for tests. Email login is lazy-loaded and only appears when Privy accepts the site's origin; the on-chain rating transaction has been exercised from the browser (`evidence/e2e-rate-2026-12-17.md`); email sign-in has been tried by hand but has no recorded evidence.
