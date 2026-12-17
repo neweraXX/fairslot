@@ -24,7 +24,7 @@ export function Layout({
           <span className="network-dot" />
           Pharos Atlantic testnet
         </div>
-        <a className="button button-secondary topbar-judge" href="#/judge">Judge view</a>
+        <a className="topbar-judge" href="#/judge">Judge view</a>
       </header>
       {children}
       <footer>

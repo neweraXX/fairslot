@@ -5,13 +5,13 @@
     gap: 12px;
   }
   .network {
-    font-size: 11px;
+    font-size: var(--text-xs);
     padding: 5px 7px;
   }
   .topbar { gap: 6px; }
-  .brand { gap: 5px; font-size: 15px; }
+  .brand { gap: 5px; font-size: 18px; }
   .brand-mark { width: 24px; height: 24px; }
-  .topbar-judge { font-size: 11px; padding: 6px 7px; min-height: 44px; }
+  .topbar-judge { font-size: var(--text-xs); padding: 6px 4px; min-height: 44px; }
   .topbar > .button {
     font-size: 13px;
     padding: 8px 10px;
@@ -200,4 +200,30 @@
     > :not(.result-mobile):not(.back-link):not(h1) {
     display: none;
   }
+}
+@media (max-width: 767px) {
+  .layout:has(.shop-screen) { padding: 16px 16px 140px; }
+  .shop-card { display: block; }
+  .shop-card > div { padding: 22px 20px; }
+  .shop-card > div + div, .shop-card .shop-times { border-left: 0; border-top: 1px solid var(--border); }
+  .shop-identity { margin-bottom: 48px; }
+  .shop-art { height: 130px; }
+  .shop-info h1 { font-size: var(--text-xl); margin-bottom: 8px; }
+  .shop-duration { margin-bottom: 12px; }
+  .shop-promise { margin-bottom: 16px; }
+  .shop-facts { display: none; }
+  .room-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .room-option { min-width: 0; min-height: 90px; }
+  .room-option-main { flex-wrap: wrap; gap: 4px 8px; }
+  .room-count { padding-left: 0; }
+  .room-hint { display: none; }
+  .time-grid, .shop-skeleton { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shop-summary { position: fixed; left: 0; right: 0; bottom: 0; margin: 0;
+    padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+    border-radius: 0; border-left: 0; border-right: 0; }
+  .shop-summary-copy strong { font-size: var(--text-sm); line-height: 1.3; display: -webkit-box;
+    -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .shop-summary-detail, .shop-summary-action > span { display: none; }
+  .shop-summary-action .button { min-width: 100px; min-height: 48px; }
+  .shop-links { flex-wrap: wrap; gap: 8px 16px; }
 }

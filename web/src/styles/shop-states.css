@@ -2,7 +2,7 @@
 .shop-info-skeleton span, .room-skeleton span {
   display: block;
   border-radius: var(--radius-control);
-  background: #e9edf2;
+  background: var(--border);
   animation: shop-pulse 1.5s ease-in-out infinite;
 }
 .shop-info-skeleton span { height: 14px; }
@@ -12,6 +12,6 @@
 .room-skeleton span { height: 70px; }
 @media (max-width: 767px) {
   .shop-info-skeleton { display: none; }
-  .room-skeleton { display: flex; overflow: hidden; }
-  .room-skeleton span { min-width: 180px; }
+  .room-skeleton { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .room-skeleton span { min-width: 0; }
 }
