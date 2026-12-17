@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import type { BookingRecord } from "../lib/flows/types";
 import type { WalletConnection } from "../lib/wallet/types";
 import { ManageBooking, cancelAvailability, type ManageBookingProps } from "./ManageBooking";
+import { ManageBookingPage } from "./ManageBookingPage";
 
 const owner = "0x1111111111111111111111111111111111111111" as const;
 const other = "0x2222222222222222222222222222222222222222" as const;
@@ -36,21 +37,22 @@ describe("booking cancellation availability", () => {
       latestTimestamp: timestamp })).toBe(reason);
   });
 
-  it("shows formatted deposit, copy fields and sync block", () => {
+  it("shows deposit and block without inventing a read time or booking start", () => {
     view();
     expect(screen.getByText("5 sUSD")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Cancel & refund 5 sUSD" })).toBeEnabled();
-    expect(screen.getByText("synced to block 123")).toBeInTheDocument();
+    expect(screen.getByText("Booking read at block 123; time not read")).toBeInTheDocument();
+    expect(screen.getByText("Not read")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Copy booking id" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Copy refund to" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Re-read from chain" }));
     expect(defaults.onRefresh).toHaveBeenCalled();
   });
 
-  it("uses block time for deadline and allows cancellation with a stale head", () => {
+  it("blocks cancellation when the latest block is old", () => {
     view({ latestTimestamp: now - 120n, record: { ...record, cancelBy: now + 60n } });
-    expect(screen.getByText("Latest block looks stale")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Cancel & refund 5 sUSD" })).toBeEnabled();
+    expect(screen.getAllByText("The latest block is old. Read again before cancelling.")).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Cancel & refund 5 sUSD" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Refresh" })).toBeInTheDocument();
   });
 
@@ -61,7 +63,7 @@ describe("booking cancellation availability", () => {
   });
 
   it("warns within two minutes without disabling", () => {
-    view({ latestTimestamp: record.cancelBy - 119n });
+    view({ record: { ...record, cancelBy: now + 119n } });
     expect(screen.getByText(/may not confirm in time/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Cancel & refund 5 sUSD" })).toBeEnabled();
   });
@@ -98,16 +100,58 @@ describe("cancellation confirmation", () => {
     nativeConfirm.mockRestore();
   });
 
-  it("locks the dialog while cancellation is sending", async () => {
+  it("closes dialog, shows immediate progress, and locks another send", async () => {
     const user = userEvent.setup();
     const { rerender } = view();
     await user.click(screen.getByRole("button", { name: "Cancel & refund 5 sUSD" }));
     await user.click(screen.getByRole("button", { name: "Confirm cancel" }));
-    expect(defaults.onCancelled).toHaveBeenCalled();
+    expect(defaults.onCancelled).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText(/Starting cancellation/)).toHaveFocus());
+    expect(screen.getByRole("button", { name: "Cancel & refund 5 sUSD" })).toBeDisabled();
     rerender(<ManageBooking {...defaults} flow={{ step: "sending" }} />);
-    expect(screen.getByRole("button", { name: "Sending…" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Keep booking" })).toBeDisabled();
-    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cancel & refund 5 sUSD" })).toBeDisabled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
+
+  it("traps focus, closes with Escape, and returns focus to opener", async () => {
+    const user = userEvent.setup();
+    view();
+    const trigger = screen.getByRole("button", { name: "Cancel & refund 5 sUSD" });
+    await user.click(trigger);
+    await user.tab({ shift: true });
+    expect(screen.getByRole("button", { name: "Confirm cancel" })).toHaveFocus();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
+
+  it.each(["loading", "error"])("shows %s read status", (state) => {
+    view({ state, record: null, blockNumber: null });
+    expect(screen.getByRole("status", { name: "" })).toHaveTextContent(
+      state === "loading" ? "Reading booking from chain" : "Could not read booking");
+    expect(screen.queryByRole("button", { name: /Cancel & refund/ })).not.toBeInTheDocument();
+  });
+
+  it("shows no booking without inventing a deposit or date", () => {
+    view({ state: "NONE", record: null, blockNumber: 123n });
+    expect(screen.getByText("No booking found at block 123")).toBeInTheDocument();
+    expect(screen.queryByText("0 sUSD")).not.toBeInTheDocument();
+  });
+
+  it("keeps an unknown transaction locked and permits a known revert", () => {
+    const hash = `0x${"a".repeat(64)}` as `0x${string}`;
+    expect(cancelAvailability({ ...defaults, flow: { step: "failed", hash,
+      receiptStatus: "pending" } })).toMatch(/Check the cancellation transaction/);
+    expect(cancelAvailability({ ...defaults, flow: { step: "failed", hash,
+      receiptStatus: "reverted" } })).toBeNull();
+  });
+});
+
+it("moves focus to the cancellation outcome after a failed send", async () => {
+  const hash = `0x${"a".repeat(64)}` as `0x${string}`;
+  const props = { ...defaults, headingRef: () => undefined, onCheck: vi.fn() };
+  const { rerender, container } = render(<ManageBookingPage {...props} flow={{ step: "sending", hash }} />);
+  rerender(<ManageBookingPage {...props} flow={{ step: "failed", hash, reason: "TIMEOUT" }} />);
+  await waitFor(() => expect(container.querySelector(".manage-outcome")).toHaveFocus());
+  expect(screen.getByText("Confirmation unknown.")).toBeInTheDocument();
 });

@@ -3,6 +3,7 @@ import type { FlowState } from "../lib/flows/types";
 import { config } from "../config";
 
 function detail(flow: FlowState) {
+  if (flow.receiptStatus === "reverted") return "Booking transaction failed. No booking was confirmed.";
   if (flow.reason === "UserRejected") return "You declined the signature";
   if (flow.reason === "RelayBusy") return "Setup service busy";
   if (flow.reason === "PreflightBlocked") {
@@ -18,7 +19,7 @@ function detail(flow: FlowState) {
 }
 
 function action(flow: FlowState) {
-  if (flow.hash) return "Check status";
+  if (flow.hash && flow.receiptStatus !== "reverted") return "Check status";
   if (flow.reason === "UserRejected") return "Sign again";
   if (flow.reason === "TIMEOUT" || flow.reason === "UNKNOWN") return "Try again";
   if (flow.reason === "SlotTaken" || flow.reason === "OfferExpired") return "Pick another time";
@@ -32,7 +33,7 @@ export function BookingFailure({ flow, countdown, onRetry, onCheck, onPick, onSt
   onCheck: () => void; onPick: () => void; onStart: () => void;
 }) {
   if (flow.step !== "failed") return null;
-  const callback = flow.hash ? onCheck
+  const callback = flow.hash && flow.receiptStatus !== "reverted" ? onCheck
     : flow.reason === "SlotTaken" || flow.reason === "OfferExpired" ? onPick
       : flow.reason === "AccountChanged" ? onStart : onRetry;
   return <div className="confirm-failure" role="group" aria-label="Booking problem">
