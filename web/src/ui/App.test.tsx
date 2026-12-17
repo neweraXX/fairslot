@@ -73,7 +73,7 @@ describe("accessible W1 screens", () => {
     await waitFor(() =>
       expect(
         screen.getAllByRole("heading", {
-          name: "Booking confirmed",
+          name: "Booking confirmed", level: 1,
         }),
       ).toHaveLength(1),
     );

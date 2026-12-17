@@ -15,7 +15,8 @@ export function AppView({ model }: { model: AppModel }) {
       onExport={() => model.setExportedKey(model.exportDemoWalletKey())}
     >
       <main className="layout"><AppRoutes {...routeProps} /></main>
-      <StatusRegion flow={model.booking.flow} />
+      <StatusRegion flow={model.booking.flow} bookingOwner={model.walletState.wallet?.address}
+        bookingSlot={model.booking.selected ?? model.currentSlot} />
       <WalletDialog
         open={model.dialog.open}
         onOpenChange={model.dialog.setOpen}
