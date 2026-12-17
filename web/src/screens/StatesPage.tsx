@@ -27,7 +27,9 @@ export function StatesPage({
           </Button>
         ))}
       </div>
-      {["confirmed", "result-missing-evidence", "result-attribution-unknown"].includes(state)
+      {["confirmed", "result-missing-evidence", "result-attribution-unknown",
+        "booking-steps", "booking-steps-failed", "booking-steps-unknown",
+        "result-pending", "result-unknown", "result-failed"].includes(state)
         ? <States state={state} /> : <Card><States state={state} /></Card>}
     </section>
   );

@@ -1,4 +1,29 @@
 .dialog-overlay {
+  position: fixed;
+  inset: 0;
+  background: color-mix(in srgb, var(--surface-strong) 42%, transparent);
+}
+.dialog-content {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  width: min(480px, calc(100vw - 32px));
+  padding: 24px;
+  box-shadow: var(--shadow-card);
+}
+.dialog-content p { color: var(--text-secondary); }
+.dialog-trigger-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.dialog-overlay {
   z-index: 20;
 }
 .dialog-content {
@@ -120,7 +145,7 @@
   font-size: var(--text-sm);
 }
 .wallet-error {
-  color: #a12626 !important;
+  color: var(--danger) !important;
 }
 @media (max-width: 480px) {
   .dialog-content {

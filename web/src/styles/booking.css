@@ -130,7 +130,11 @@ pre {
 .confirm-transaction code, .confirm-failure-hash code { overflow-wrap: anywhere; }
 .confirm-steps, .confirm-checks { list-style: none; padding: 0; margin: 12px 0 0; }
 .confirm-step { display: flex; gap: 12px; align-items: center; min-height: 57px;
-  border-top: 1px solid var(--border); color: var(--text-muted); }
+  position: relative; padding: 7px 0; color: var(--text-muted); }
+.confirm-step:not(:last-child)::before { content: ""; position: absolute; left: 13px; top: 37px;
+  bottom: -20px; border-left: 2px solid var(--border); }
+.confirm-step.is-done:not(:last-child)::before { border-color: var(--success); }
+.confirm-step.is-skipped:not(:last-child)::before { border-style: dashed; }
 .confirm-step strong { display: block; font-size: 14px; font-weight: 600; }
 .confirm-step small { display: block; font-size: 12px; color: var(--text-muted); }
 .confirm-step.is-active, .confirm-step.is-done { color: var(--brand); }
@@ -138,6 +142,11 @@ pre {
 .confirm-step.is-failed { color: var(--danger); }
 .confirm-step.is-unknown { color: var(--warning); }
 .confirm-step .step-mark { width: 27px; height: 27px; font-size: 12px; font-weight: 700; }
+.confirm-step.is-active .step-mark { background: var(--brand); color: var(--on-brand); }
+.confirm-step.is-done .step-mark { background: var(--success-subtle); color: var(--success); }
+.confirm-step.is-skipped .step-mark { border-style: dashed; }
+.confirm-step.is-failed .step-mark { background: var(--danger-subtle); }
+.confirm-step.is-unknown .step-mark { background: var(--warning-subtle); }
 .confirm-check-card h2 { margin: 0; }
 .confirm-checks { margin-bottom: 8px; }
 .confirm-checks li { display: flex; align-items: center; gap: 12px; min-height: 48px;
@@ -167,7 +176,7 @@ pre {
   .confirm-action { position: fixed; z-index: 10; left: 0; right: 0; bottom: 0;
     margin: 0; padding: 12px 16px max(12px, env(safe-area-inset-bottom));
     background: var(--surface); border-top: 1px solid var(--border);
-    box-shadow: 0 -8px 24px #17203314; }
+    box-shadow: var(--shadow-card); }
   .confirm-action small { display: block; }
 }
 .w2-label {
@@ -219,31 +228,4 @@ footer .demo-export {
 }
 footer .demo-export p {
   max-width: 320px;
-}
-.dialog-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgb(24 25 32/0.42);
-}
-.dialog-content {
-  position: fixed;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  width: min(480px, calc(100vw - 32px));
-  padding: 24px;
-  box-shadow: 0 20px 50px rgb(24 25 32/0.2);
-}
-.dialog-content p {
-  color: var(--text-secondary);
-}
-.dialog-trigger-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
 }
