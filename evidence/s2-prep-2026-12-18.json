@@ -1,0 +1,12 @@
+{
+  "mode": "prep",
+  "startedAt": "2026-12-18T04:02:20.218Z",
+  "sponsor": "0x8971c1e3fe62b68c54928eff8f89d81b37f462e3",
+  "fundTx": "0x8293b3f0fcfddd22271a259882c27e3b999ec1b05d8f8598559d5d7537315a2b",
+  "setPriceTx": "0x7ed969db2ee060bdb6457746701b6138e33372dbc61cbe9966671a5e113f3578",
+  "vault": {
+    "locked": "20501000000000000000",
+    "maxGasPrice": "1000000000"
+  },
+  "maxFeeCap": "1000000000"
+}
