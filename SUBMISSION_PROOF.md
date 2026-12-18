@@ -130,7 +130,7 @@ docker run --rm -v "$PWD":/work -w /work -e RPC_URL=https://atlantic.dplabs-inte
   node:22-bookworm npm run cli -- verify --evidence evidence/receipts-voucher-2026-12-18.json
 ```
 
-Expected: `# pass` for every test, `Checked 9 evidence records; 0 failed.` for the first file and `Checked 5 evidence records; 0 failed.` for the voucher-sponsor file (section 5b) (`evidence/receipts-2026-12-17.json` holds the raw transaction and receipt of every type `0x53` transaction cited here; see `evidence/receipts-2026-12-17.md`. The older `sdk/test/fixtures/atlantic-0x53-txs.json` holds seven earlier smoke-test records and also passes.) The Foundry suite (see the count printed by `forge.sh test`) runs with `docker run --rm --network none -v "$PWD":/work -w /work node:22-bookworm bash ./forge.sh test`. The boundary and measurement commands (`boundary`, `measure`) need an RPC and a funded test key and are documented in the README.
+Expected: `# pass` for every test, `Checked 9 evidence records; 0 failed.` for the first file and `Checked 7 evidence records; 0 failed.` for the voucher-sponsor file (section 5b) (`evidence/receipts-2026-12-17.json` holds the raw transaction and receipt of every type `0x53` transaction cited here; see `evidence/receipts-2026-12-17.md`. The older `sdk/test/fixtures/atlantic-0x53-txs.json` holds seven earlier smoke-test records and also passes.) The Foundry suite (see the count printed by `forge.sh test`) runs with `docker run --rm --network none -v "$PWD":/work -w /work node:22-bookworm bash ./forge.sh test`. The boundary and measurement commands (`boundary`, `measure`) need an RPC and a funded test key and are documented in the README.
 
 Re-run the sponsor smoke test (S2). This needs the sponsor owner key (`PRIVATE_KEY_DEPLOYER`, which also funds each fresh K) and the voucher signer key (`VOUCHER_SIGNER_KEY`), so only the project team can repeat it; everyone else checks the recorded transactions with the `verify` commands above. After `npm run build` (it creates `out/` and `dist/`):
 
@@ -159,7 +159,7 @@ The sponsor needs at least 20.0 PROS locked plus a little for fees (see section 
 - Fee attribution is limited by the public RPC (no trace); see section 4.
 - The 1.3 mPROS reservation per cycle is about 3.3x the real fee.
 - The demo wallet keeps its key in the browser's local storage and is for testnet only.
-- Rating from the web app has been exercised on chain (see `evidence/e2e-rate-2026-12-17.md`). Email login (Privy) has been used for a real booking by hand, but it has no recorded evidence file.
+- Rating from the web app has been exercised on chain (see `evidence/e2e-rate-2026-12-17.md`). Email login (Privy) was used by hand on the public site on 18 Dec to book (`0x8b7d66f5fc9a57c0b54b738ec6a3ec3e5215dcdfbe9080169a8026d9049e3c75`, block 34914247) and cancel (`0x4b2f459eee67a60d6a3d8dbf9e1e844ca97ec6efc9be8181a841fe79b8555b93`, block 34914358) through the voucher sponsor, with no extra signing dialog after the single Confirm click; those two receipts are in `evidence/receipts-voucher-2026-12-18.json`. Other wallet types (MetaMask-style extensions) are covered by tests only, not by a live run in the web app.
 
 ## 9. License and merge
 
