@@ -20,5 +20,7 @@ services:
       - { key: RATE_LIMIT_DAY, value: "2000" }
       - { key: ALLOWED_HOSTS, sync: false }      # the relay's own hostname, e.g. fairslot-relay.onrender.com
       - { key: ALLOWED_ORIGINS, sync: false }    # the web origin, e.g. https://<user>.github.io
+      - { key: VOUCHER_SPONSOR, sync: false }     # FairSlotVoucherSponsor address; set together with VOUCHER_SIGNER_KEY (the relay refuses to start with one but not the other)
+      - { key: VOUCHER_SIGNER_KEY, sync: false }  # secret: voucher signing key, must differ from RELAY_PRIVATE_KEY
       - { key: RELAY_PRIVATE_KEY, sync: false }  # secret: relay wallet (small balance)
       - { key: SHOP_DEMO_PRIVATE_KEY, sync: false } # secret: demo shop key (must differ from the relay key)

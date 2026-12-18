@@ -36,6 +36,7 @@ jobs:
           VITE_RELAY_URL: ${{ vars.VITE_RELAY_URL }}
           VITE_SHOP_ADDRESS: ${{ vars.VITE_SHOP_ADDRESS }}
           VITE_DEPLOY_BLOCK: ${{ vars.VITE_DEPLOY_BLOCK }}
+          VITE_VOUCHER_SPONSOR: ${{ vars.VITE_VOUCHER_SPONSOR }}   # empty = voucher sponsor off
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web/dist
