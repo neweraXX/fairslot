@@ -6,10 +6,10 @@ FairSlot is a Pharos Atlantic appointment deposit prototype. Its Solidity contra
 
 The code has these parts:
 
-- `contracts/` holds the Solidity contracts (Book and Token, Foundry tests).
+- `contracts/` holds the Solidity contracts: Book, Token and `FairSlotVoucherSponsor` (our own Atlantic-compliant sponsor policy; it verifies a relay-signed EIP-712 voucher and never reads other contracts), with Foundry tests.
 - `web/` is the static React app (shop, wallet choice, confirmation, result, manage and cancel, Judge view, shop statistics); run it in Docker as described in `web/README.md`.
 - `sdk/` implements Pharos type `0x53` RLP signing and parsing, contract typed data and calldata, preflight, evidence, and JSON-RPC access. Typed signing supports local accounts, EIP-1193 wallets, and Privy-style sign functions; signatures are recovered against the original typed data before use. Evidence checks canonical transaction data and labels whole-block fee inference explicitly.
-- `relay/` is a built-in Node HTTP service. It activates a session key with one wei, reconciles pending work against chain state, and can publish a pre-signed demo offer manifest.
+- `relay/` is a built-in Node HTTP service. It activates a session key with one wei, reconciles pending work against chain state, can publish a pre-signed demo offer manifest, and (when `VOUCHER_SPONSOR` and `VOUCHER_SIGNER_KEY` are set) signs sponsor vouchers at `POST /voucher` after simulating the booking call.
 - `cli/` verifies evidence, measures sponsored and self-paid cycles, reproduces boundary cases, and scans the worktree and history for secrets and for personal local filesystem paths.
 
 ## Build and offline tests
@@ -30,6 +30,8 @@ Re-check the recorded Atlantic evidence against the live chain (read-only, no ke
 ```sh
 docker run --rm -v "$PWD":/work -w /work -e RPC_URL=https://atlantic.dplabs-internal.com \
   node:22-bookworm npm run cli -- verify --evidence evidence/receipts-2026-12-17.json
+docker run --rm -v "$PWD":/work -w /work -e RPC_URL=https://atlantic.dplabs-internal.com \
+  node:22-bookworm npm run cli -- verify --evidence evidence/receipts-voucher-2026-12-18.json
 ```
 
 ## CLI

@@ -67,6 +67,22 @@ test("finds tracked .env paths in piped Git history", async () => {
   );
 });
 
+test("ignores placeholder values in .env.example and test files, still flags real files", async () => {
+  const fake = randomBytes(32).toString("hex");
+  const clean = await scanSecrets({
+    stdinText: `+++ b/relay/.env.example\n+RELAY_PRIVATE_KEY=0x${"0".repeat(63)}1\n+++ b/cli/x.test.ts\n+PRIVATE_KEY=0x${fake}\n`,
+    gitFiles: [],
+  });
+  assert.deepEqual(clean.findings, []);
+  const flagged = await scanSecrets({
+    stdinText: `+++ b/cli/real.ts\n+PRIVATE_KEY=0x${fake}\n`,
+    gitFiles: [],
+  });
+  assert.ok(flagged.findings.some((finding) => finding.includes("secret-like key assignment")));
+  const tracked = await scanSecrets({ stdinText: "", gitFiles: ["relay/.env.example", "config/.env"] });
+  assert.deepEqual(tracked.findings, ["config/.env: tracked environment file"]);
+});
+
 test("matches only exact values from a worktree KEYS_FILE", async () => {
   await withTempRoot(async (root) => {
     const key = randomBytes(32).toString("hex");

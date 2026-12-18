@@ -26,19 +26,28 @@ async function call(method, params) {
 }
 
 const latest = Number(BigInt(await call("eth_blockNumber", [])));
-const logs = [];
-for (let from = deployBlock; from <= latest; from += range) {
+// INCREMENTAL=1 keeps the logs already in the snapshot and only scans the blocks after its syncedTo.
+let logs = [];
+let startBlock = deployBlock;
+if (process.env.INCREMENTAL === "1") {
+  const previous = JSON.parse(readFileSync("public/shop-events.json", "utf8"));
+  logs = previous.logs;
+  startBlock = previous.syncedTo + 1;
+}
+const seen = new Set(logs.map((row) => `${row.transactionHash}:${row.logIndex}`));
+for (let from = startBlock; from <= latest; from += range) {
   const to = Math.min(from + range - 1, latest);
   const rows = await call("eth_getLogs", [{
     address: book, fromBlock: `0x${from.toString(16)}`, toBlock: `0x${to.toString(16)}`,
   }]);
   for (const row of rows) {
+    if (seen.has(`${row.transactionHash}:${Number(BigInt(row.logIndex))}`)) continue;
     logs.push({
       transactionHash: row.transactionHash, logIndex: Number(BigInt(row.logIndex)),
       blockNumber: Number(BigInt(row.blockNumber)), address: row.address, topics: row.topics, data: row.data,
     });
   }
-  if ((from - deployBlock) / range % 50 === 0) console.log(`scanned to ${to} of ${latest}, ${logs.length} logs`);
+  if ((from - startBlock) / range % 50 === 0) console.log(`scanned to ${to} of ${latest}, ${logs.length} logs`);
   await sleep(gapMs);
 }
 const out = {

@@ -7,6 +7,18 @@ const assignmentPattern =
 const quotedMnemonicPattern =
   /\bMNEMONIC\s*[:=]\s*["'](?!YOUR_|<|\$\{)[^"']{20,}["']/i;
 const trackedEnvPattern = /(?:^|\/)\.env(?:\.[^/]*)?$/i;
+// Template and test files hold placeholder or randomly generated values, never real keys.
+const placeholderFilePattern = /(?:\.example$|\.sample$|\.test\.[cm]?[jt]sx?$|\.t\.sol$|(?:^|\/)test\/)/i;
+
+/** Blanks the lines of a `git log -p` stream that belong to template or test files (keeps line numbers). */
+function withoutPlaceholderFiles(text: string): string {
+  let skip = false;
+  return text.split(/\r?\n/).map((line) => {
+    const header = line.match(/^\+\+\+ b\/(.+)$/) ?? line.match(/^diff --git a\/.+ b\/(.+)$/);
+    if (header) skip = placeholderFilePattern.test(header[1]!);
+    return skip ? "" : line;
+  }).join("\n");
+}
 // Absolute paths into someone's home directory reveal the account name and folder layout.
 // Placeholder owners that are safe to publish (containers, docs) are allowed.
 const localPathPattern =
@@ -94,7 +106,7 @@ function findTrackedEnvironmentFiles(text: string): string[] {
   const paths = new Set<string>();
   for (const line of text.split(/\r?\n/)) {
     const match = line.match(/^\+\+\+ b\/(.+)$/);
-    if (match && trackedEnvPattern.test(match[1]!)) {
+    if (match && trackedEnvPattern.test(match[1]!) && !placeholderFilePattern.test(match[1]!)) {
       paths.add(match[1]!);
     }
   }
@@ -175,14 +187,14 @@ export async function scanSecrets(
   } else {
     findings.push(
       ...trackedFiles
-        .filter((path) => trackedEnvPattern.test(path))
+        .filter((path) => trackedEnvPattern.test(path) && !placeholderFilePattern.test(path))
         .map((path) => `${path}: tracked environment file`),
     );
   }
 
   if (options.stdinText !== undefined) {
     findings.push(
-      ...findSecretAssignments(options.stdinText).map(
+      ...findSecretAssignments(withoutPlaceholderFiles(options.stdinText)).map(
         (item) => `history ${item}`,
       ),
     );
