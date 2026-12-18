@@ -1,0 +1,28 @@
+{
+  "mode": "reject",
+  "startedAt": "2026-12-18T04:02:53.584Z",
+  "sponsor": "0x8971c1e3fe62b68c54928eff8f89d81b37f462e3",
+  "k": "0xDBc53eA7f3fc78Eac990069bBA7CE3A3832f4b24",
+  "activationHash": "0x64b6d6ab96b325c5060272726376a1b83e499c560b5d76151aa7c47015dbd869",
+  "willPayPreflight": "0x0000000000000000000000000000000000000000000000000000000000000000",
+  "vaultBefore": {
+    "locked": "20500873214000000000",
+    "maxGasPrice": "1000000000"
+  },
+  "kBalanceBefore": "1",
+  "usedBefore": "0",
+  "hash": "0x5c0c4e9624a6c4e3b98a96fc495a4dde3ad8a419ce4e26c29cd1c421baee23fb",
+  "receipt": {
+    "status": "0x0",
+    "gasUsed": "0x493e0",
+    "block": "0x214a3c3",
+    "type": "0x53"
+  },
+  "kBalanceAfter": "0",
+  "vaultAfter": {
+    "locked": "20500873214000000000",
+    "maxGasPrice": "1000000000"
+  },
+  "usedAfter": "0",
+  "spentAfter": "0"
+}
