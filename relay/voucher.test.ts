@@ -46,7 +46,9 @@ class FakeRpc implements VoucherRpc {
   allowed = true;
   revert: string | undefined;
   simulations = 0;
+  pendingNonce = 2n;
   async call<T>(method: string, params: unknown[]): Promise<T> {
+    if (method === "eth_getTransactionCount") return toHex(this.pendingNonce) as T;
     const tx = params[0] as { to: Address; data: Hex; from?: Address };
     if (method === "eth_estimateGas") return toHex(this.estimate) as T;
     if (tx.to.toLowerCase() === book.toLowerCase()) {
@@ -129,6 +131,18 @@ test("strict voucher input and activation record", async (context) => {
     /INVALID_VOUCHER/);
 });
 
+test("a voucher is only issued for the sender's next nonce", async (context) => {
+  const { service, rpc } = await harness(context);
+  const valid = { ...input, data: validData() };
+  rpc.pendingNonce = 5n;
+  await assert.rejects(service.issue(valid), (error: VoucherFailure) => error.status === 409 && error.code === "NONCE_MISMATCH");
+  assert.equal(rpc.simulations, 0);
+  rpc.pendingNonce = 1n;
+  await assert.rejects(service.issue(valid), (error: VoucherFailure) => error.code === "NONCE_MISMATCH");
+  rpc.pendingNonce = 2n;
+  assert.ok("sig" in await service.issue(valid));
+});
+
 test("wrong target, selector and on-chain allowlist are rejected", async (context) => {
   const { service, rpc } = await harness(context);
   await assert.rejects(service.issue({ ...input, to: sponsor }), /INVALID_TO/);
@@ -152,8 +166,10 @@ test("Book revert, gas cap, key quota and daily budget", async (context) => {
   rpc.used = 0n;
   const first = await service.issue(valid);
   assert.ok("sig" in first);
+  rpc.pendingNonce = 3n;
   const second = await service.issue({ ...valid, txNonce: 3n });
   assert.ok("sig" in second);
+  rpc.pendingNonce = 4n;
   await assert.rejects(service.issue({ ...valid, txNonce: 4n }), /DAILY_BUDGET/);
 });
 
@@ -164,6 +180,7 @@ test("concurrent repeats return one voucher and reserve once", async (context) =
   assert.deepEqual(repeat, first);
   assert.equal(rpc.simulations, 1);
   await assert.rejects(service.issue({ ...valid, data: `${valid.data}00` as Hex }), /NONCE_CONFLICT/);
+  rpc.pendingNonce = 3n;
   await assert.rejects(service.issue({ ...valid, txNonce: 3n }), /DAILY_BUDGET/);
 });
 
@@ -178,8 +195,9 @@ test("max fee cap and remaining sender budget are checked on chain", async (cont
 });
 
 test("book, cancel and rate selectors use the Book ABI", async (context) => {
-  const { service } = await harness(context);
+  const { service, rpc } = await harness(context);
   for (const [index, name] of ["book", "cancel", "rate"].entries()) {
+    rpc.pendingNonce = BigInt(index + 10);
     const entry = bookAbiJson.find((item) => item.type === "function" && item.name === name);
     assert.ok(entry);
     const result = await service.issue({ ...input, txNonce: BigInt(index + 10),

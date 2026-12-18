@@ -99,6 +99,10 @@ export class VoucherService {
       if (cached.dataHash !== dataHash) throw new VoucherFailure(409, "NONCE_CONFLICT");
       return cached.result;
     }
+    // Only the sender's next nonce gets a voucher: stops one activated key from reserving the daily budget
+    // with vouchers for future nonces it never broadcasts.
+    const pending = BigInt(await this.rpc.call<Hex>("eth_getTransactionCount", [input.k, "pending"]));
+    if (input.txNonce !== pending) throw new VoucherFailure(409, "NONCE_MISMATCH");
     const { cap, spent, budgetMax, epoch } = await this.readSponsorState(input.k, selector);
     const simulation = await this.simulateBook(input, BigInt(cap));
     if ("denied" in simulation) return simulation;

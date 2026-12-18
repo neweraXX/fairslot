@@ -2,7 +2,8 @@
 //   prep    owner: optionally fund the vault (FUND_PROS) and set the vault max gas price (1 gwei)
 //   check   eth_call willPay with a valid and a wrong voucher (no transaction, no funds needed)
 //   accept  new key K sends a 0x53 whose body reverts in Book; a valid voucher means the sponsor pays
-//   reject  new key K sends a 0x53 with a wrong voucher; the sponsor declines, K pays (1 wei lost)
+//   reject  new key K sends a 0x53 with a wrong voucher; the sponsor declines, K pays. By default K holds 1 wei; set
+//           REJECT_FUND_WEI (e.g. 400000000000000) to give K enough to cover gasLimit x maxFeePerGas so the full fee is observable
 // Keys come from the environment (PRIVATE_KEY_DEPLOYER, VOUCHER_SIGNER_KEY); nothing secret is printed.
 import { writeFileSync } from "node:fs";
 import {
@@ -77,9 +78,9 @@ async function receipt(hash) {
   }
   return null;
 }
-async function newKey(deployer) {
+async function newKey(deployer, value = 1n) {
   const key = generatePrivateKey(); const account = privateKeyToAccount(key);
-  const hash = await deployer.sendTransaction({ to: account.address, value: 1n, gas: 21000n,
+  const hash = await deployer.sendTransaction({ to: account.address, value, gas: 21000n,
     maxFeePerGas: 2n * GWEI, maxPriorityFeePerGas: 0n });
   await pub.waitForTransactionReceipt({ hash });
   return { account, activationHash: hash };
@@ -113,17 +114,22 @@ if (mode === "prep") {
     out.noPayerData = await willPay(k.address, tx, "0x");
   } else if (mode === "accept" || mode === "reject") {
     const deployer = createWalletClient({ account: privateKeyToAccount(clean(process.env.PRIVATE_KEY_DEPLOYER, "PRIVATE_KEY_DEPLOYER")), chain, transport: http() });
-    const { account, activationHash } = await newKey(deployer); out.k = account.address; out.activationHash = activationHash;
+    const { account, activationHash } = await newKey(deployer, mode === "reject" ? BigInt(process.env.REJECT_FUND_WEI ?? "1") : 1n);
+    out.nominalFeeWei = String(GAS_LIMIT * GWEI); out.k = account.address; out.activationHash = activationHash;
     const { data } = dummyCancel(account.address); const tx = buildTx(account.address, data);
     tx.payerData = mode === "accept" ? await voucherSig(signerKey, tx, account.address) : await voucherSig(generatePrivateKey(), tx, account.address);
     out.willPayPreflight = await willPay(account.address, tx, tx.payerData);
     out.vaultBefore = await vault(); out.kBalanceBefore = String(await pub.getBalance({ address: account.address }));
+    out.kNonceBefore = Number(await pub.getTransactionCount({ address: account.address }));
     out.usedBefore = String(await read("used", [account.address]));
     const signed = await sign53(tx, account);
     const hash = await sendRaw(serialize53Signed(signed)); out.hash = hash;
     const r = await receipt(hash);
     out.receipt = r && { status: r.status, gasUsed: r.gasUsed, block: r.blockNumber, type: r.type };
     out.kBalanceAfter = String(await pub.getBalance({ address: account.address }));
+    out.kNonceAfter = Number(await pub.getTransactionCount({ address: account.address }));
+    out.kBalanceDeltaWei = String(BigInt(out.kBalanceBefore) - BigInt(out.kBalanceAfter));
+    if (r) out.expectedFeeWei = String(BigInt(r.gasUsed) * BigInt(r.effectiveGasPrice));
     out.vaultAfter = await vault(); out.usedAfter = String(await read("used", [account.address]));
     out.spentAfter = String(await read("spent", [account.address]));
   } else throw new Error("mode must be prep, check, accept or reject");

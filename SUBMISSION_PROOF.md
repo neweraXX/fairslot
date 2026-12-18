@@ -82,16 +82,17 @@ Re-read independently after the run: O native balance 0 PROS and O transaction c
 
 ## 5b. Our own sponsor policy contract: FairSlotVoucherSponsor (live, 18 Dec 2026)
 
-Atlantic's `willPay` must be deterministic: no external calls, no `block.number`, `block.timestamp` or `blockhash`, per-sender writes only, decline with `return false`. So the contract does not read Book. Instead the relay checks the booking business rules off-chain (it simulates the Book call and estimates gas), and signs an EIP-712 voucher that binds `sender, txNonce, gasLimit, maxFeePerGas, to, keccak256(data), epoch`. `willPay` only verifies that signature, checks the allowlisted target and selector, the per-sender transaction and budget caps, the gas cap and the fee cap, and writes per-sender counters. The voucher is passed in `payerData`, which is inside the sender's signed digest, so it cannot be swapped after signing. Source: `contracts/FairSlotVoucherSponsor.sol`, design: the sponsor's tests under `test/` (107 Foundry tests including state-diff, `warp/roll` and opcode-scan compliance tests).
+Atlantic's `willPay` must be deterministic: no external calls, no `block.number`, `block.timestamp` or `blockhash`, writes limited to per-sender counters and 64 shared quota buckets, decline with `return false`. So the contract does not read Book. Instead the relay checks the booking business rules off-chain (it simulates the Book call and estimates gas), and signs an EIP-712 voucher that binds `sender, txNonce, gasLimit, maxFeePerGas, to, keccak256(data), epoch`. `willPay` only verifies that signature, checks the allowlisted target and selector, the per-sender transaction and budget caps, the gas cap and the fee cap, and writes `used[sender]`, `spent[sender]` and `bucketSpent[uint160(sender) % 64]` (64 shared quota buckets, as the Atlantic rules allow). Two senders in the same bucket share its cap. The voucher is passed in `payerData`, which is inside the sender's signed digest, so it cannot be swapped after signing. Source: `contracts/FairSlotVoucherSponsor.sol`, design: the sponsor's tests under `test/` (107 Foundry tests including state-diff, `warp/roll` and opcode-scan compliance tests).
 
-Funding: the Registry's water level is `1000 x 20,000,000 x P` gas-price units; with the network base fee at 1 gwei we must use P = 1 gwei, so 20 PROS stay locked and cannot be spent. Our vault holds 20.501 PROS (fund tx `0x8293b3f0fcfddd22271a259882c27e3b999ec1b05d8f8598559d5d7537315a2b`, `setVaultMaxGasPrice(1 gwei)` tx `0x7ed969db2ee060bdb6457746701b6138e33372dbc61cbe9966671a5e113f3578`), which leaves 0.501 PROS for real fees (about 0.0004 PROS per booking).
+Funding: the Registry's water level is `1000 x 20,000,000 x P` gas-price units; with the network base fee at 1 gwei we must use P = 1 gwei, so 20 PROS stay locked and cannot be spent. Our vault holds 20.501 PROS (fund tx `0x8293b3f0fcfddd22271a259882c27e3b999ec1b05d8f8598559d5d7537315a2b`, `setVaultMaxGasPrice(1 gwei)` tx `0x7ed969db2ee060bdb6457746701b6138e33372dbc61cbe9966671a5e113f3578`), which leaves 0.501 PROS for real fees. Measured nominal fee of this sponsor on the public site: one booking 0.000384519 PROS, one booking plus one cancel 0.000523817 PROS (the median 0.000397 PROS cycle in section 6 belongs to TargetedSponsor, not to this sponsor). By 18 Dec after all tests the vault held 20.4999 PROS.
 
 **S2 live smoke test** (`scripts/s2-voucher-smoke.mjs`, evidence `evidence/s2-*-2026-12-18.json`), a fresh key K each time:
 
 | Case | Tx | Result |
 |---|---|---|
 | Valid voucher, app call reverts | `0xd2562a43227b99caacffad48c99368a116f642c7de4f1504059832ba7b12fabf` | type `0x53`, status 0, gasUsed 126786; sponsor charged 0.000126786 PROS, K balance 1 wei before and after, `used[K]` 0 to 1 |
-| Wrong voucher signer | `0x5c0c4e9624a6c4e3b98a96fc495a4dde3ad8a419ce4e26c29cd1c421baee23fb` | `willPay` false, status 0; K lost its 1 wei, sponsor vault unchanged |
+| Wrong voucher signer, K funded with 0.0004 PROS (the clean case) | `0x1fff95e6d9d587e2f75ebc85b9f0bbcb1ca5858e494c32aa1c2c5d2401a1475e` | `willPay` false, type `0x53` status 0, gasUsed 42789; K balance 0.0004 to 0.000357211 PROS, a delta of exactly 42,789 x 1 gwei = gasUsed x effective gas price, so by the rule in section 4 this is `SPONSOR_DECLINED`; sponsor vault and `used[K]` unchanged (`evidence/s2-reject-funded-2026-12-18.json`) |
+| Wrong voucher signer, K holding only 1 wei (an earlier, weaker observation) | `0x5c0c4e9624a6c4e3b98a96fc495a4dde3ad8a419ce4e26c29cd1c421baee23fb` | `willPay` false, status 0, gasUsed 300000 (= gasLimit); K lost its whole 1 wei and the vault did not change. This run alone does not prove the fee rule: K could not pay the nominal fee (300000 x 1 gwei), so the chain took everything K had. We keep it as a separate observation |
 | `eth_call willPay` (no tx) | n/a (`evidence/s2-check-2026-12-18.json`) | valid voucher true; wrong signer false; empty `payerData` false |
 
 **From the public web app, with a new customer wallet** (`evidence/receipts-voucher-2026-12-18.json`; the relay returned `/voucher` 200 and the payer field is the voucher sponsor):
@@ -101,7 +102,7 @@ Funding: the Registry's water level is `1000 x 20,000,000 x P` gas-price units; 
 | Book (5 sUSD held) | `0xa1481f0e0189c5c38b2f4a65150cdb018e36fdad15f20c4c61e2f1dbc2795a2c` | 34909129 | status 1, payer `0x8971c1e3…`, gasUsed 384519, UI "Network fee you paid: 0 PROS" |
 | Cancel and refund | `0x80ee4929dc41771d0cd7aa5471cd1f29e79c997c01d180805c45c23bcf6c1605` | 34909163 | status 1, payer `0x8971c1e3…`, gasUsed 139298, refund 5 sUSD |
 
-Rating through the voucher sponsor has not been run live (it uses the same code path as book and cancel); rating through the shared sponsor is in section 5 and `evidence/e2e-rate-2026-12-17.md`.
+Rating through the voucher sponsor has **not** been run live (the web uses the same code path as for book and cancel, but we have no receipt for it). Rating through the shared sponsor is in `evidence/e2e-rate-2026-12-17.md` (not in section 5, which only has book and cancel).
 
 ## 6. Measurements (same contracts, same deposit, self-pay baseline)
 
@@ -131,6 +132,19 @@ docker run --rm -v "$PWD":/work -w /work -e RPC_URL=https://atlantic.dplabs-inte
 
 Expected: `# pass` for every test, `Checked 9 evidence records; 0 failed.` for the first file and `Checked 4 evidence records; 0 failed.` for the voucher-sponsor file (section 5b) (`evidence/receipts-2026-12-17.json` holds the raw transaction and receipt of every type `0x53` transaction cited here; see `evidence/receipts-2026-12-17.md`. The older `sdk/test/fixtures/atlantic-0x53-txs.json` holds seven earlier smoke-test records and also passes.) The Foundry suite (see the count printed by `forge.sh test`) runs with `docker run --rm --network none -v "$PWD":/work -w /work node:22-bookworm bash ./forge.sh test`. The boundary and measurement commands (`boundary`, `measure`) need an RPC and a funded test key and are documented in the README.
 
+Re-run the sponsor smoke test (S2). This needs the sponsor owner key (`PRIVATE_KEY_DEPLOYER`, which also funds each fresh K) and the voucher signer key (`VOUCHER_SIGNER_KEY`), so only the project team can repeat it; everyone else checks the recorded transactions with the `verify` commands above. After `npm run build` (it creates `out/` and `dist/`):
+
+```sh
+# check: read-only eth_call (needs only VOUCHER_SIGNER_KEY). Expect validVoucherIsTrue true, wrongSigner and noPayerData 0x00..00
+docker run --rm -v "$PWD":/work -w /work -e VOUCHER_SIGNER_KEY node:22-bookworm node scripts/s2-voucher-smoke.mjs check evidence/s2-check.json
+# accept: valid voucher; expect sponsor vault down by gasUsed x 1 gwei, K balance unchanged, used[K] 0 to 1
+docker run --rm -v "$PWD":/work -w /work -e PRIVATE_KEY_DEPLOYER -e VOUCHER_SIGNER_KEY node:22-bookworm node scripts/s2-voucher-smoke.mjs accept evidence/s2-accept.json
+# reject: wrong signer; with REJECT_FUND_WEI=400000000000000 expect kBalanceDeltaWei = expectedFeeWei and an unchanged vault
+docker run --rm -v "$PWD":/work -w /work -e PRIVATE_KEY_DEPLOYER -e VOUCHER_SIGNER_KEY -e REJECT_FUND_WEI=400000000000000 node:22-bookworm node scripts/s2-voucher-smoke.mjs reject evidence/s2-reject.json
+```
+
+The sponsor needs at least 20.0 PROS locked plus a little for fees (see section 5b) for `accept` to run. The boundary cases A/B/C of section 3 use the organizers' ChallengeSponsor and their cohort keys; their raw records are in `sdk/test/fixtures/` and are checked by `npm test`, and the sponsored transactions are re-read by `verify`.
+
 ## 8. Known limits (stated plainly)
 
 - The app ships its own sponsor policy contract (FairSlotVoucherSponsor, section 5b) and uses it first. When its vault is empty, below the Registry water level, being withdrawn, or the relay's `/voucher` is unavailable, the app falls back to the shared TargetedSponsor, which has no per-sender quota, so abuse limits there live in the app and the relay (daily budget, rate limits).
@@ -138,6 +152,10 @@ Expected: `# pass` for every test, `Checked 9 evidence records; 0 failed.` for t
 - The 20 PROS Registry water level is locked, not spent (it can be withdrawn with `requestVaultWithdrawal`). Only the 0.501 PROS above it pays fees.
 - The relay keeps its activation records in memory (free hosting, no database). After a restart it re-learns a returning key when that key signs a new activation challenge and is already active on chain.
 - The measurements in section 6 were taken before the voucher sponsor existed; they used FaucetSponsor and TargetedSponsor.
+- Shared quota buckets: `willPay` also writes `bucketSpent[uint160(sender) % 64]`, so two keys in the same bucket share one cap. Anyone holding a valid voucher can also call `willPay` directly (the Registry gives no way to tell a direct call from a sponsored one), which burns that key's own caps and adds to its bucket; it does not move vault funds.
+- Voucher bookkeeping is in the relay's memory (free hosting, no database): the daily voucher budget and the issued-voucher cache reset on restart, the cache has no eviction (capped at 100,000 entries) and vouchers have no time expiry. The owner can invalidate all outstanding vouchers by bumping the sponsor's `epoch`, or rotate the signer.
+- The relay only issues a voucher for a key's next pending nonce (a key cannot hold vouchers for future nonces) and only after the key has activated; the daily voucher budget defaults to 0.02 PROS. When that budget is used up, new bookings fall back to TargetedSponsor.
+- Render's free plan sleeps the relay after idle time, so the first request can take tens of seconds; the shop page still lists times from the chain and from a cached offer list.
 - Fee attribution is limited by the public RPC (no trace); see section 4.
 - The 1.3 mPROS reservation per cycle is about 3.3x the real fee.
 - The demo wallet keeps its key in the browser's local storage and is for testnet only.
