@@ -221,6 +221,8 @@ test("returns already_active when a K already has balance or nonce", async () =>
     const result = await e.activate(challenge, await sign(challenge));
     assert.deepEqual(result, { status: "already_active", balanceWei: "1", nonce: "0" });
     assert.equal(a.broadcasts, 0);
+    assert.equal(e.hasActivationRecord(k.address), true);
+    assert.equal(e.hasActivationRecord(privateKeyToAccount(`0x${"77".repeat(32)}`).address), false);
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
 

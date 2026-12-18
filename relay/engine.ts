@@ -68,6 +68,8 @@ const maximumQueueDepth = 1_000;
 export class RelayEngine {
   private readonly usedNonces = new Set<string>();
   private readonly rowsByKey = new Map<string, LedgerRow>();
+  // K that proved key possession (signed challenge) and was already active on chain (e.g. activated before a relay restart).
+  private readonly chainActiveKeys = new Set<string>();
   private readonly activationsByKey = new Map<string, Promise<ActivationResult>>();
   private readonly outstandingChallenges = new Map<string, Challenge>();
   private queue: Promise<void> = Promise.resolve();
@@ -112,7 +114,7 @@ export class RelayEngine {
   get pauseReason(): string | null { return this.pausedReason; }
 
   hasActivationRecord(k: Address): boolean {
-    return this.rowsByKey.get(k.toLowerCase())?.state === "confirmed";
+    return this.rowsByKey.get(k.toLowerCase())?.state === "confirmed" || this.chainActiveKeys.has(k.toLowerCase());
   }
 
   startReconciliation(intervalMs = 30_000): void {
@@ -246,6 +248,10 @@ export class RelayEngine {
     if (this.adapter.accountState) {
       const state = await this.adapter.accountState(challenge.k);
       if (state.balance > 0n || state.nonce > 0n) {
+        // The challenge signature was already verified by activate(): remember K so /voucher works after a relay restart.
+        if (this.chainActiveKeys.size < (this.capacities.ledgerRows ?? maximumRows)) {
+          this.chainActiveKeys.add(challenge.k.toLowerCase());
+        }
         return { status: "already_active", balanceWei: state.balance.toString(), nonce: state.nonce.toString() };
       }
     }
