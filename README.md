@@ -23,7 +23,7 @@ docker run --rm --network none -v "$PWD":/work -w /work node:22-bookworm npm tes
 docker run --rm --network none -v "$PWD":/work -w /work node:22-bookworm bash ./forge.sh test
 ```
 
-`npm test` builds strict TypeScript, then runs Node's built-in test runner. The TypeScript suite uses committed public fixtures or local RPC mocks and does not contact Atlantic. `test/DigestVectors.t.sol` writes the Solidity digest vectors to `sdk/test/vectors/contracts.json`; the TypeScript tests compare every Book and Token digest against those vectors.
+`npm test` builds strict TypeScript, then runs Node's built-in test runner. The type `0x53` codec is checked against golden vectors generated from the official Pharos starter (`sdk/test/vectors/starter.json`, used by `sdk/tx53.test.ts`). The TypeScript suite uses committed public fixtures or local RPC mocks and does not contact Atlantic. `test/DigestVectors.t.sol` writes the Solidity digest vectors to `sdk/test/vectors/contracts.json`; the TypeScript tests compare every Book and Token digest against those vectors.
 
 Re-check the recorded Atlantic evidence against the live chain (read-only, no key needed):
 
